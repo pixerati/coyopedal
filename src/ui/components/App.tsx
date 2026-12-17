@@ -10,6 +10,7 @@ import { PresetName } from './PresetName'
 import { Confirmation } from './Confirmation'
 import { Setup, Maintenance, MaintenanceConfirmation } from './Setup'
 import { Tuner } from './Tuner'
+import { Knobs } from './Knobs'
 
 export class App extends Component {
   template() {
@@ -35,6 +36,8 @@ export class App extends Component {
           <Maintenance />
         ) : store.screen === 11 ? (
           <Cabinets />
+        ) : store.screen === 12 ? (
+          <Knobs />
         ) : (
           <MaintenanceConfirmation />
         )}

@@ -1,0 +1,87 @@
+.knob-preset {
+  position: absolute;
+  left: 30px;
+  top: 12px;
+  width: calc(100% - 60px);
+  height: 24px;
+  font-size: 15px !important;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.knob-page {
+  position: absolute;
+  left: 30px;
+  top: 37px;
+  width: calc(100% - 60px);
+  text-align: center;
+  font-size: 11px;
+  color: #93a0aa;
+}
+
+.knob-divider {
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 62px;
+  width: 1px;
+  height: 88px;
+  background: #343d45;
+}
+
+.knob-half {
+  position: absolute;
+  top: 60px;
+  width: calc(50% - 14px);
+  height: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  overflow: hidden;
+}
+
+.knob-half.left {
+  left: 10px;
+}
+
+.knob-half.right {
+  left: calc(50% + 4px);
+}
+
+.knob-block {
+  font-size: 11px;
+  color: #e3a04f;
+  white-space: nowrap;
+}
+
+.knob-name {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+.knob-value {
+  font-size: 15px;
+  color: #82bca9;
+  white-space: nowrap;
+}
+
+.knob-chain {
+  left: calc(50% - 55.5px);
+}
+
+.knob-master {
+  left: calc(50% + 3.5px);
+  --lit: #82bca9;
+  --ring: #5c6870;
+}
+
+.knob-master .status-dot {
+  border-color: var(--ring);
+}
+
+.knob-master .status-dot.lit {
+  background: var(--lit);
+  border-color: var(--lit);
+}

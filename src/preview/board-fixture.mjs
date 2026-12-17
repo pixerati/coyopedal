@@ -226,7 +226,10 @@ export function createPanelPreviewStore(
     params = copy(p.params)
     cabinetPath = p.cabinetPath || ''
     cabinetEnabled = !!p.cabinetEnabled
-    state[4] = 0
+    // ?knobs previews a board with two rotary encoders, whose home is screen 12.
+    const knobs = /knobs/.test(globalThis.location?.search || '')
+    state[93] = knobs ? 1 : 0
+    state[4] = knobs ? 12 : 0
     state[31] = 0
     state[19] = 0
     state[15] = (state[15] || 0) + 1
@@ -305,6 +308,8 @@ export function createPanelPreviewStore(
   }
   function label(k, i) {
     if (k === 24) return 'Battery 82%'
+    if (k >= 25 && k <= 32)
+      return ['Amp', 'Gain', '+8.5 dB', 'Amp', 'Volume', '-3.0 dB', '1 / 8', ''][k - 25]
     if (k === 22) return cabinetPath
     if (k === 23) {
       const row = cabinetPage * 4 + i

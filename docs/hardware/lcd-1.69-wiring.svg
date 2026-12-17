@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1110" viewBox="0 0 1500 1110" font-family="Helvetica, Arial, sans-serif">
-<rect width="1500" height="1110" fill="#fbfaf7"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1120" viewBox="0 0 1500 1120" font-family="Helvetica, Arial, sans-serif">
+<rect width="1500" height="1120" fill="#fbfaf7"/>
 <text x="30" y="42" font-size="26" font-weight="bold" text-anchor="start" fill="#111" >CoyoPedal on Waveshare ESP32-S3-Touch-LCD-1.69: wiring</text>
 <text x="30" y="68" font-size="14" font-weight="normal" text-anchor="start" fill="#444" >I2S ADC (bus clock master, 96 kHz) -&gt; ESP32-S3 (I2S slave, resamples to 48 kHz) -&gt; I2S DAC (slave). All logic is 3.3 V. Unverified on real parts: check every pin label against your modules before powering up.</text>
 <rect x="590" y="150" width="330" height="560" rx="18" fill="#1f3b73" stroke="#0d1f40" stroke-width="3"/>
@@ -12,6 +12,8 @@
 <text x="795" y="496" font-size="13" font-weight="normal" text-anchor="middle" fill="#cfd8ea" >BOOT = footswitch (tap bypass,</text>
 <text x="795" y="514" font-size="13" font-weight="normal" text-anchor="middle" fill="#cfd8ea" >hold 1.5 s maintenance)</text>
 <text x="795" y="536" font-size="13" font-weight="normal" text-anchor="middle" fill="#cfd8ea" >PWR hold 2 s = off on battery</text>
+<text x="795" y="558" font-size="13" font-weight="normal" text-anchor="middle" fill="#ffd27f" >Both knob buttons at power-on:</text>
+<text x="795" y="576" font-size="13" font-weight="normal" text-anchor="middle" fill="#ffd27f" >model portal (Wi-Fi)</text>
 <rect x="598" y="172" width="28" height="378" rx="4" fill="#111" stroke="#444" stroke-width="2"/>
 <circle cx="612" cy="190" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
 <text x="628" y="195" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >18</text>
@@ -114,7 +116,8 @@
 <text x="110" y="623" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >3.3 V out (to DAC VIN)</text>
 <text x="110" y="644" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >Ground</text>
 <text x="110" y="665" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >5 V = USB VBUS only</text>
-<text x="110" y="692" font-size="13" font-weight="normal" text-anchor="start" fill="#555" >SCL/SDA, TX/RX: unused (TX/RX free for a future footswitch)</text>
+<text x="110" y="692" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >SCL (10) / SDA (11): the two encoder boards (shared I2C bus)</text>
+<text x="110" y="713" font-size="13" font-weight="normal" text-anchor="start" fill="#555" >TX/RX: unused</text>
 <rect x="110" y="760" width="150" height="60" rx="8" fill="#eee" stroke="#555" stroke-width="2"/>
 <text x="185" y="795" font-size="15" font-weight="bold" text-anchor="middle" fill="#111" >Guitar</text>
 <rect x="300" y="760" width="190" height="60" rx="8" fill="#fff3d6" stroke="#b8860b" stroke-width="2"/>
@@ -131,30 +134,55 @@
 <text x="1190" y="830" font-size="14" font-weight="bold" text-anchor="middle" fill="#111" >MakerFocus 1S LiPo 3.7 V 3000 mAh</text>
 <text x="1190" y="852" font-size="12" font-weight="normal" text-anchor="middle" fill="#111" >&quot;JST 1.25&quot; (1.25 mm pitch) plug</text>
 <text x="1190" y="870" font-size="12" font-weight="bold" text-anchor="middle" fill="#a40000" >red = +, black = -</text>
-<polyline points="1080,800 1080,782 826,782 826,674" fill="none" stroke="#222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="1120,800 1120,792 874,792 874,674" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1080,800 1080,722 826,722 826,674" fill="none" stroke="#222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1120,800 1120,732 874,732 874,674" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
 <text x="1190" y="900" font-size="12" font-weight="bold" text-anchor="middle" fill="#a40000" >board BAT socket: + is the right-hand pin (silkscreen +)</text>
-<rect x="30" y="925" width="970" height="165" rx="10" fill="#fff0f0" stroke="#c0392b" stroke-width="2"/>
-<text x="48" y="953" font-size="16" font-weight="bold" text-anchor="start" fill="#a40000" >Check before power-up</text>
-<text x="48" y="977" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >1. LiPo polarity: these plugs are not standardised. Measure the plug with a meter. Red/+ must land on the board pin marked +.</text>
-<text x="48" y="996" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   If it is reversed, swap the two crimp pins in the housing (lift the tabs). Never plug the LiPo into the RTC socket.</text>
-<text x="48" y="1015" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >2. The ADC module wants 5 V on VCC. The board’s 5V pin is USB VBUS only, so on battery the ADC is unpowered:</text>
-<text x="48" y="1034" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   add a small 5 V boost (fed from 3V3 or the battery) for battery use. Keep its ground at the board’s G pin.</text>
-<text x="48" y="1053" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >3. The ADC is line level (about 10 k input). A passive guitar needs a buffer or preamp in front of it.</text>
-<text x="48" y="1072" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >4. The DAC line out (about 2 V rms) is hotter than a guitar: use an amp’s effects return, a line input or headphones.</text>
-<text x="1040" y="940" font-size="15" font-weight="bold" text-anchor="start" fill="#111" >Wire colours</text>
-<polyline points="1040,958 1070,958" fill="none" stroke="#e67e22" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="963" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >BCLK  ADC BICK -&gt; GPIO17 -&gt; DAC BCK</text>
-<polyline points="1040,977 1070,977" fill="none" stroke="#8e44ad" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="982" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >WS  ADC LRCK -&gt; GPIO18 -&gt; DAC LCK</text>
-<polyline points="1040,996 1070,996" fill="none" stroke="#27ae60" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1001" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >ADC DATA -&gt; GPIO3</text>
-<polyline points="1040,1015 1070,1015" fill="none" stroke="#2c7be5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1020" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >GPIO2 -&gt; DAC DIN</text>
-<polyline points="1040,1034 1070,1034" fill="none" stroke="#d62728" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1039" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >5 V</text>
-<polyline points="1040,1053 1070,1053" fill="none" stroke="#f0a500" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1058" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >3.3 V</text>
-<polyline points="1040,1072 1070,1072" fill="none" stroke="#222" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1077" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >Ground</text>
+<rect x="600" y="785" width="190" height="92" rx="12" fill="#2b2b2b" stroke="#000" stroke-width="3"/>
+<circle cx="750" cy="831" r="22" fill="#666" stroke="#ddd" stroke-width="3"/>
+<text x="612" y="811" font-size="15" font-weight="bold" text-anchor="start" fill="#fff" >Left knob</text>
+<text x="612" y="831" font-size="12" font-weight="normal" text-anchor="start" fill="#ccc" >Adafruit 4991</text>
+<text x="612" y="849" font-size="12" font-weight="bold" text-anchor="start" fill="#ffd27f" >0x36 (no jumpers)</text>
+<text x="612" y="867" font-size="11" font-weight="normal" text-anchor="start" fill="#aaa" >VIN GND SCL SDA</text>
+<rect x="810" y="785" width="190" height="92" rx="12" fill="#2b2b2b" stroke="#000" stroke-width="3"/>
+<circle cx="960" cy="831" r="22" fill="#666" stroke="#ddd" stroke-width="3"/>
+<text x="822" y="811" font-size="15" font-weight="bold" text-anchor="start" fill="#fff" >Right knob</text>
+<text x="822" y="831" font-size="12" font-weight="normal" text-anchor="start" fill="#ccc" >Adafruit 4991</text>
+<text x="822" y="849" font-size="12" font-weight="bold" text-anchor="start" fill="#ffd27f" >0x37 (bridge A0)</text>
+<text x="822" y="867" font-size="11" font-weight="normal" text-anchor="start" fill="#aaa" >VIN GND SCL SDA</text>
+<polyline points="612,326 556,326 556,855 600,855" fill="none" stroke="#16a085" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="612,360 568,360 568,843 600,843" fill="none" stroke="#c0398f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="700,745 700,785" fill="none" stroke="#f0a500" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="700" cy="745" r="6" fill="#f0a500" stroke="#222" stroke-width="1"/>
+<polyline points="715,758 715,785" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="715" cy="758" r="6" fill="#222" stroke="#222" stroke-width="1"/>
+<polyline points="790,831 810,831" fill="none" stroke="#111" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="800" y="897" font-size="12" font-weight="normal" text-anchor="middle" fill="#444" >STEMMA QT / Qwiic cable chains the second board (same 4 wires)</text>
+<rect x="30" y="935" width="970" height="180" rx="10" fill="#fff0f0" stroke="#c0392b" stroke-width="2"/>
+<text x="48" y="963" font-size="16" font-weight="bold" text-anchor="start" fill="#a40000" >Check before power-up</text>
+<text x="48" y="987" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >1. LiPo polarity: these plugs are not standardised. Measure the plug with a meter. Red/+ must land on the board pin marked +.</text>
+<text x="48" y="1006" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   If it is reversed, swap the two crimp pins in the housing (lift the tabs). Never plug the LiPo into the RTC socket.</text>
+<text x="48" y="1025" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >2. The ADC module wants 5 V on VCC. The board’s 5V pin is USB VBUS only, so on battery the ADC is unpowered:</text>
+<text x="48" y="1044" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   add a small 5 V boost (fed from 3V3 or the battery) for battery use. Keep its ground at the board’s G pin.</text>
+<text x="48" y="1063" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >3. The ADC is line level (about 10 k input). A passive guitar needs a buffer or preamp in front of it.</text>
+<text x="48" y="1082" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >4. The DAC line out (about 2 V rms) is hotter than a guitar: use an amp’s effects return, a line input or headphones.</text>
+<text x="48" y="1101" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >5. Encoders: power them from 3V3 (not 5V). Bridge A0 on the right-hand board so the two addresses differ (0x36 / 0x37).</text>
+<text x="1040" y="935" font-size="15" font-weight="bold" text-anchor="start" fill="#111" >Wire colours</text>
+<polyline points="1040,953 1070,953" fill="none" stroke="#e67e22" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="958" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >BCLK  ADC BICK -&gt; GPIO17 -&gt; DAC BCK</text>
+<polyline points="1040,972 1070,972" fill="none" stroke="#8e44ad" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="977" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >WS  ADC LRCK -&gt; GPIO18 -&gt; DAC LCK</text>
+<polyline points="1040,991 1070,991" fill="none" stroke="#27ae60" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="996" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >ADC DATA -&gt; GPIO3</text>
+<polyline points="1040,1010 1070,1010" fill="none" stroke="#2c7be5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1015" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >GPIO2 -&gt; DAC DIN</text>
+<polyline points="1040,1029 1070,1029" fill="none" stroke="#d62728" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1034" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >5 V</text>
+<polyline points="1040,1048 1070,1048" fill="none" stroke="#f0a500" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1053" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >3.3 V</text>
+<polyline points="1040,1067 1070,1067" fill="none" stroke="#222" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1072" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >Ground</text>
+<polyline points="1040,1086 1070,1086" fill="none" stroke="#16a085" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1091" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >I2C SCL (GPIO10) to both knobs</text>
+<polyline points="1040,1105 1070,1105" fill="none" stroke="#c0398f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1110" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >I2C SDA (GPIO11) to both knobs</text>
 </svg>

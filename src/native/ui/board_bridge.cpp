@@ -23,6 +23,7 @@
 #include "controls.h"
 #include "internal_speaker.h"
 #include "power.h"
+#include "encoders.h"
 #include "ui/tree_inspection.h"
 
 // The engine's live device pixel ratio (engine/ui/style.cpp). Declared rather
@@ -307,6 +308,11 @@ std::string browse_folder_name() {
 coyopedal_fx_block_t block(int slot) {
     return static_cast<coyopedal_fx_block_t>(std::clamp(slot, 0, COYOPEDAL_FX_BLOCK_COUNT - 1));
 }
+// Screen 12 is the split knob view; on a board with encoders it is home.
+constexpr int kKnobScreen = 12;
+int home_screen() {
+    return coyopedal_encoders_present() ? kKnobScreen : 0;
+}
 void frame() {
     if (!ready)
         return;
@@ -364,7 +370,9 @@ double pbGet(double key) {
         return frame_time / 1000.0;
     case 15:
         return coyopedal_ui_revision() + network_revision.load(std::memory_order_relaxed) +
-               browse_revision + internal_speaker_revision();
+               browse_revision + internal_speaker_revision() + coyopedal_encoders_revision();
+    case 93:
+        return coyopedal_encoders_present();
     case 16:
         return !coyopedal_pedal_dsp_bypassed();
     case 17:
@@ -457,7 +465,7 @@ void pbSet(double key, double value) {
         pointer_y = value / pixel_ratio();
         break;
     case 4:
-        screen = std::clamp(static_cast<int>(value), 0, 10);
+        screen = std::clamp(static_cast<int>(value), 0, kKnobScreen);
         break;
     case 5:
         selected = std::clamp(static_cast<int>(value), 0, 5);
@@ -470,6 +478,24 @@ void pbSet(double key, double value) {
 std::string pbLabel(double kind, double index) {
     if (static_cast<int>(kind) == 21)
         return internal_speaker_status();
+    if (static_cast<int>(kind) >= 25 && static_cast<int>(kind) <= 32) {
+        // The split knob screen: block, name and value for each side, then the
+        // page number and a transient status ("Preset saved").
+        const int k = static_cast<int>(kind);
+        const unsigned side = k >= 28 && k <= 30 ? 1U : 0U;
+        char text[32]{};
+        if (k == 25 || k == 28)
+            return coyopedal_encoders_block(side);
+        if (k == 26 || k == 29)
+            return coyopedal_encoders_name(side);
+        if (k == 27 || k == 30)
+            coyopedal_encoders_value(side, text, sizeof text);
+        else if (k == 31)
+            coyopedal_encoders_page_title(text, sizeof text);
+        else
+            return coyopedal_encoders_status();
+        return text;
+    }
     if (static_cast<int>(kind) == 24) {
         // A board gauge (AXP2101) or a divider estimate (LCD 1.69); empty on
         // boards that report no battery.
@@ -676,7 +702,7 @@ void pbAction(double action, double index, double value) {
     case 0:
         ok = coyopedal_ui_control_set_model(index);
         if (ok)
-            screen = 0;
+            screen = home_screen();
         break;
     case 1:
         ok = coyopedal_ui_control_set_enabled(b, !coyopedal_fx_enabled(b));
@@ -703,7 +729,7 @@ void pbAction(double action, double index, double value) {
     case 8:
         ok = panel_presets::load(action == 5 ? 0 : static_cast<unsigned>(index));
         if (ok) {
-            screen = 0;
+            screen = home_screen();
         }
         break;
     case 9:
@@ -716,7 +742,7 @@ void pbAction(double action, double index, double value) {
         if (ok)
             ok = panel_presets::load(index);
         if (ok) {
-            screen = 0;
+            screen = home_screen();
         }
         break;
     case 13:
@@ -765,7 +791,7 @@ void pbAction(double action, double index, double value) {
         } else {
             ok = coyopedal_ui_control_set_model(row->model);
             if (ok)
-                screen = 0;
+                screen = home_screen();
         }
         break;
     }
@@ -773,7 +799,7 @@ void pbAction(double action, double index, double value) {
         // Up one level, and out to the home screen from the top -- the same
         // gesture the header's back button has on every other screen.
         if (browse_prefix.empty())
-            screen = 0;
+            screen = home_screen();
         else
             browse_ascend();
         break;
@@ -839,8 +865,15 @@ extern "C" void coyopedal_ui_touch() {
     frame();
 }
 
+// A knob was turned or paged: from the home screen, show the knob view.
+void pedalboard_panel_knobs_activity() {
+    if (screen == 0 && !coyopedal_pedal_dsp_tuner_active())
+        screen = kKnobScreen;
+}
+
 extern "C" bool coyopedal_ui_init() {
     coyopedal_controls_init();
+    screen = home_screen();
     {
         panel_presets::init();
         if (panel_presets::count())
@@ -858,6 +891,7 @@ extern "C" const char* coyopedal_ui_screen_name() {
            : screen == 2                      ? "editor"
            : screen == 3                      ? "presets"
            : screen == 6                      ? "keyboard"
+           : screen == kKnobScreen            ? "knobs"
            : screen == 7                      ? "confirm"
            : screen == 9                      ? "maintenance"
            : screen == 8                      ? "setup"

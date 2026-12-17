@@ -85,11 +85,47 @@ maintenance mode. The UI runs in landscape (280 × 240).
 There is no SD card slot, so captures come from the factory set, or are
 uploaded over Wi-Fi in maintenance mode.
 
+## Knobs
+
+Two [Adafruit 4991](https://www.adafruit.com/product/4991) I2C rotary encoder
+boards (plus a 24-detent encoder with push switch for each, such as Adafruit 377) connect to the shared I2C bus: 3V3, G, SCL (GPIO10) and SDA (GPIO11) on
+the edge header to the left board, then a STEMMA QT / Qwiic cable to the right
+one. Leave the left board's address jumpers open (0x36) and bridge **A0** on
+the right one (0x37). These addresses don't clash with the touch controller
+(0x15), the IMU (0x6B) or the RTC (0x51).
+
+With knobs fitted, the home screen is split in two. Each half shows the
+parameter the knob below it turns and its value.
+
+| Left click cycles | Left knob       | Right knob      |
+| ----------------- | --------------- | --------------- |
+| 1                 | Amp gain        | Amp volume      |
+| 2                 | Amp treble      | Amp bass        |
+| 3                 | Amp mid         | Amp input       |
+| 4                 | Delay time      | Delay feedback  |
+| 5                 | Delay mix       | Reverb mix      |
+| 6                 | Reverb decay    | Reverb damping  |
+| 7                 | Overdrive drive | Overdrive level |
+| 8                 | Chorus rate     | Chorus depth    |
+
+A fast spin takes bigger steps. **Right click** saves the current preset
+("Preset saved" shows briefly). An effect that is switched off in the preset
+shows "(off)" next to its value. Turning the knob still changes the value, but
+you won't hear it until the effect is switched on. **Pedal** goes to the
+signal-chain screen, and turning a knob there brings the split screen back.
+The amp has no presence control, so page 3 pairs mid with the amp's input
+gain.
+
+Both buttons held at power-on opens the model portal (below). Both held for
+5 s while running restarts the pedal, discarding unsaved edits.
+
 ## Managing NAM models over Wi-Fi
 
-1. Hold **BOOT** for 1.5 s (or tap Setup, then Maintenance mode). Audio stops,
-   the pedal restarts, and the screen shows a network name like
-   `CoyoPedal-3A7F`.
+1. Power on (or reset) with **both knob buttons held**. The pedal starts in
+   maintenance and the screen shows a network name like `CoyoPedal-3A7F`.
+   While it is running, holding both knob buttons for 5 s restarts it, so
+   keep holding through the restart. Holding BOOT for 1.5 s, or Setup, then
+   Maintenance mode, also works.
 2. Join that network from a phone or laptop. It is open (no password) and only
    exists in maintenance mode. Most devices pop up the model manager on their
    own; otherwise open `http://192.168.4.1`.
@@ -141,11 +177,13 @@ peaks, as with a USB interface.
 Checked: the firmware compiles and links for this target with ESP-IDF 6.0.2
 (3.3 MB image, 17% of the 4 MB OTA slot free); the resampling filters were
 tested on a host build; pin assignments follow Waveshare's V2.1 schematic and
-examples. The model portal and battery label compile and pass the UI layout
-check.
+examples. The model portal, battery label and knob support compile and pass
+the UI layout check, and the knob screen was checked in the browser preview.
 
 Not checked on hardware: everything else. In particular the touch orientation
 in landscape, the panel offset (row 20 of the controller's 240 × 320 memory),
 the ADC module's jumper labels and its behaviour on 3.3 V versus 5 V, DSP
 headroom with the resampler on core 0, the battery plug's polarity, the
-captive portal on real phones, and on-device tuning time for an upload.
+captive portal on real phones, on-device tuning time for an upload, and the
+encoders (turn direction, step size, and whether saving from a knob works
+while audio is running).

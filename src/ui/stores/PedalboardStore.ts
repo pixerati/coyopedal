@@ -41,6 +41,16 @@ export class PedalboardStore extends Store {
   speakerEnabled = false
   speakerAvailable = false
   battery = ''
+  // Rotary encoder boards: the split knob screen (12) is home when present.
+  knobs = false
+  knobLeftBlock = ''
+  knobLeftName = ''
+  knobLeftValue = ''
+  knobRightBlock = ''
+  knobRightName = ''
+  knobRightValue = ''
+  knobPage = ''
+  knobStatus = ''
   speakerStatus = ''
   presets: string[] = []
   // One page of the amp browser, never the whole catalogue: the UI tree holds
@@ -144,6 +154,17 @@ export class PedalboardStore extends Store {
     this.speakerAvailable = board.get(81) !== 0
     this.speakerStatus = board.label(21, 0)
     this.battery = board.label(24, 0)
+    this.knobs = board.get(93) !== 0
+    if (this.screen === 12) {
+      this.knobLeftBlock = board.label(25, 0)
+      this.knobLeftName = board.label(26, 0)
+      this.knobLeftValue = board.label(27, 0)
+      this.knobRightBlock = board.label(28, 0)
+      this.knobRightName = board.label(29, 0)
+      this.knobRightValue = board.label(30, 0)
+      this.knobPage = board.label(31, 0)
+      this.knobStatus = board.label(32, 0)
+    }
     // Every list below is written element by element, and only where the element
     // actually changed.
     //
@@ -322,11 +343,13 @@ export class PedalboardStore extends Store {
           ? 3
           : this.screen === 10
             ? 8
-            : 0,
+            : this.knobs
+              ? 12
+              : 0,
       )
   }
   choosePreset(index: number) {
-    if (index === this.activePreset) this.show(0)
+    if (index === this.activePreset) this.show(this.knobs ? 12 : 0)
     else if (this.edited) {
       board.set(57, index)
       board.set(58, 0)

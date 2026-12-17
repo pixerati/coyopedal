@@ -449,7 +449,8 @@
               "COYOPEDAL_I2S_WS_GPIO": 18,
               "COYOPEDAL_I2S_DIN_GPIO": 3,
               "COYOPEDAL_I2S_DOUT_GPIO": 2,
-              "COYOPEDAL_MODEL_PORTAL": 1
+              "COYOPEDAL_MODEL_PORTAL": 1,
+              "COYOPEDAL_ENCODERS": 1
             }
           }
         }
@@ -459,6 +460,7 @@
       "src/native/main/main.cpp",
       "src/native/drivers/flash_storage.cpp",
       "src/native/drivers/power.cpp",
+      "src/native/drivers/encoders.cpp",
       "src/native/drivers/usb_audio.cpp",
       "src/native/drivers/usb_host_hooks.cpp",
       "src/native/audio/s3_dsp_control.cpp",
