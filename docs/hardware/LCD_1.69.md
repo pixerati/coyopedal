@@ -1,0 +1,122 @@
+# Waveshare ESP32-S3-Touch-LCD-1.69 with an I2S ADC and DAC
+
+This build runs CoyoPedal on the Waveshare
+[ESP32-S3-Touch-LCD-1.69](https://github.com/waveshareteam/ESP32-S3-Touch-LCD-1.69)
+(ESP32-S3R8, 16 MB flash, 8 MB PSRAM, 240 × 280 ST7789V2 touch LCD) with audio
+over I2S instead of a USB audio interface:
+
+- **Input:** an I2S ADC module (the EBTools "I2S ADC Audio Card", a WM8782S
+  board with a 24.576 MHz oscillator, 3.5 mm input).
+- **Output:** an I2S DAC module. Any PCM5102A board works; this is an extra
+  part, because the ADC module only records and the LCD 1.69 has no codec.
+- **Power:** a 1S LiPo on the board's BAT socket.
+
+![Wiring diagram](lcd-1.69-wiring.svg)
+
+## Wiring
+
+All signals are 3.3 V logic. The board's free pins are on the 11-pin edge
+header (`18 17 3 2 SCL SDA TX RX 3V3 G 5V`); everything else is taken by the
+LCD, touch, IMU, RTC, buzzer and power latch.
+
+| Signal            | ADC module | ESP32-S3 (header) | DAC (PCM5102A)              |
+| ----------------- | ---------- | ----------------- | --------------------------- |
+| Bit clock         | BICK (out) | GPIO17 (in)       | BCK (in)                    |
+| Word clock        | LRCK (out) | GPIO18 (in)       | LCK (in)                    |
+| ADC data          | DATA (out) | GPIO3 (in)        |                             |
+| DAC data          |            | GPIO2 (out)       | DIN (in)                    |
+| Master clock      | MCLK       | not connected     | SCK → GND                   |
+| Ground            | GND, DGND  | G                 | GND                         |
+| Supply            | VCC = 5 V  | 5V (USB only)     | VIN ← 3V3                   |
+| DAC mute / config |            |                   | XSMT high, FLT/DEMP/FMT low |
+
+Notes:
+
+- **The ADC is the clock master.** It drives BCLK and LRCK; the ESP32 and the
+  DAC both follow it, so input and output can never drift apart. Set the ADC
+  module's jumpers to **master**, **I2S format**, **24-bit**, **96 kHz**.
+- **96 kHz, not 48 kHz.** With its 24.576 MHz oscillator the WM8782 can only be
+  a master at 96 or 192 kHz (LRCK = MCLK/256 or MCLK/128). The NAM engine runs
+  at 48 kHz, so the firmware decimates the input 96 → 48 kHz and interpolates
+  the output 48 → 96 kHz with a 47-tap half-band filter (flat to 18 kHz, −0.1 dB
+  at 20 kHz, more than 75 dB rejection above 30 kHz). This adds about 0.5 ms of
+  latency. If you use a master that runs at 48 kHz, set
+  `COYOPEDAL_I2S_RATE_RATIO` to `1` (see below).
+- **ADC power.** The module is specified for 5 V on VCC. The header's 5V pin is
+  USB VBUS: it is live only while USB is plugged in. To play on battery, add a
+  small 5 V boost converter for the ADC (fed from 3V3 or from the battery), with
+  its ground on the board's G pin.
+- **DAC jumpers.** Most PCM5102A boards have four solder jumpers on the back:
+  H1L (FLT) = L, H2L (DEMP) = L, H3L (XSMT) = H, H4L (FMT) = L. Tie SCK to
+  ground so the chip derives its clock from BCK.
+- **Guitar level.** The ADC's input is line level (about 10 kΩ). A passive
+  guitar straight into it loses top end; put a buffer, a buffered pedal or a
+  preamp in front. The guitar goes on the tip (left channel). The DAC's line
+  out (about 2 V rms) suits an amp's effects return, a line input or headphones.
+
+## Battery
+
+The board charges a 1S LiPo through its ETA6098 charger whenever USB is
+connected, and its BAT socket is a 2-pin 1.25 mm connector with **+ on the
+right-hand pin** (silkscreen `-` and `+` beside the socket). The smaller socket
+labelled **RTC** is for a backup cell for the clock chip, not for the LiPo.
+
+**Check the plug polarity with a meter before connecting.** "JST 1.25" plugs
+are wired both ways by different vendors, and a reversed LiPo can destroy the
+board. If red does not line up with `+`, swap the two crimp pins in the plug
+housing (lift each latch tab with a needle) rather than forcing it.
+
+On battery, the board stays on because the firmware drives SYS_EN (GPIO41) high
+at boot. Hold **PWR** for two seconds to switch off.
+
+## Controls
+
+The 1.69 has BOOT, PWR and RESET buttons and the touchscreen. **BOOT** is the
+footswitch, as on every CoyoPedal board: tap to engage or bypass, hold 1.5 s for
+maintenance mode. The UI runs in landscape (280 × 240).
+
+There is no SD card slot, so captures come from the factory set, or are
+uploaded over Wi-Fi in maintenance mode.
+
+## Building and flashing
+
+`npm ci` copies `boards/esp32-s3-touch-lcd-1.69` into the installed
+`@geastack/targets` package and registers the target (see
+`scripts/install-board-targets.mjs`); the target reuses that package's ST7789,
+CST816 and QMI8658 drivers. Then:
+
+```bash
+npm run build:firmware:lcd169
+npm run flash:firmware:lcd169 -- --port COM5 # your board's serial port
+```
+
+The I2S pins and options are `gea.targets.esp32.boards["esp32-s3-touch-lcd-1.69"].defines`
+in `package.json`:
+
+| Define                        | Default | Meaning                                                |
+| ----------------------------- | ------- | ------------------------------------------------------ |
+| `COYOPEDAL_AUDIO_I2S`         | 1       | Use the I2S transport instead of the USB host          |
+| `COYOPEDAL_I2S_RATE_RATIO`    | 2       | Bus rate ÷ 48 kHz: 2 for a 96 kHz master, 1 for 48 kHz |
+| `COYOPEDAL_I2S_INPUT_CHANNEL` | 0       | 0 left, 1 right, 2 average of both                     |
+| `COYOPEDAL_I2S_BCLK_GPIO`     | 17      | Bit clock input                                        |
+| `COYOPEDAL_I2S_WS_GPIO`       | 18      | Word clock input                                       |
+| `COYOPEDAL_I2S_DIN_GPIO`      | 3       | Data from the ADC                                      |
+| `COYOPEDAL_I2S_DOUT_GPIO`     | 2       | Data to the DAC                                        |
+
+On boot the serial log prints `I2S slave transport: bus 96000 Hz ...`. If the
+ADC's clocks are missing it repeats
+`I2S: no clock from the ADC on BCLK=17 WS=18`; check the ADC's power and its
+master jumper. The 5-second `audio:` heartbeat lines show input and output
+peaks, as with a USB interface.
+
+## What has and has not been checked
+
+Checked: the firmware compiles and links for this target with ESP-IDF 6.0.2
+(2.7 MB image, 34% of the 4 MB OTA slot free); the resampling filters were
+tested on a host build; pin assignments follow Waveshare's V2.1 schematic and
+examples.
+
+Not checked on hardware: everything else. In particular the touch orientation
+in landscape, the panel offset (row 20 of the controller's 240 × 320 memory),
+the ADC module's jumper labels and its behaviour on 3.3 V versus 5 V, DSP
+headroom with the resampler on core 0, and the battery plug's polarity.

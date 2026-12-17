@@ -42,12 +42,13 @@ it, and nothing to install.
 
 ### Supported boards
 
-| Board                                           | Alias        | Flash | What it has                                                                 | How you control it                                             |
-| ----------------------------------------------- | ------------ | ----- | --------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Waveshare ESP32-S3-Touch-AMOLED-2.06            | `amoled`     | 32 MB | ESP32-S3R8, 8 MB PSRAM, 410 × 502 AMOLED, touch, AXP2101 PMIC, microSD slot | Touchscreen; BOOT: tap to bypass, hold 1.5 s for maintenance   |
-| Waveshare ESP32-S3-Touch-AMOLED-2.41 (V1)       | `amoled-241` | 16 MB | 8 MB PSRAM, 450 × 600 AMOLED, touch, microSD slot                           | Touchscreen; BOOT: tap to bypass, hold 1.5 s for maintenance   |
-| Waveshare ESP32-S3-Touch-LCD-3.5B / 3.5B-C      | `lcd-35b`    | 16 MB | 8 MB PSRAM, 320 × 480 IPS LCD, capacitive touch, AXP2101 PMIC, microSD slot | Touchscreen; BOOT: tap to bypass, hold 1.5 s for maintenance   |
-| ESP32-S3-DevKitC-1 N16R8, and bare S3R8 modules | `s3-devkit`  | 16 MB | ESP32-S3R8, 8 MB PSRAM, no panel, no PMIC, no SD slot                       | BOOT: tap to engage or bypass, hold 1.5 s for maintenance mode |
+| Board                                           | Alias                     | Flash | What it has                                                                                                                          | How you control it                                             |
+| ----------------------------------------------- | ------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
+| Waveshare ESP32-S3-Touch-AMOLED-2.06            | `amoled`                  | 32 MB | ESP32-S3R8, 8 MB PSRAM, 410 × 502 AMOLED, touch, AXP2101 PMIC, microSD slot                                                          | Touchscreen; BOOT: tap to bypass, hold 1.5 s for maintenance   |
+| Waveshare ESP32-S3-Touch-AMOLED-2.41 (V1)       | `amoled-241`              | 16 MB | 8 MB PSRAM, 450 × 600 AMOLED, touch, microSD slot                                                                                    | Touchscreen; BOOT: tap to bypass, hold 1.5 s for maintenance   |
+| Waveshare ESP32-S3-Touch-LCD-3.5B / 3.5B-C      | `lcd-35b`                 | 16 MB | 8 MB PSRAM, 320 × 480 IPS LCD, capacitive touch, AXP2101 PMIC, microSD slot                                                          | Touchscreen; BOOT: tap to bypass, hold 1.5 s for maintenance   |
+| ESP32-S3-DevKitC-1 N16R8, and bare S3R8 modules | `s3-devkit`               | 16 MB | ESP32-S3R8, 8 MB PSRAM, no panel, no PMIC, no SD slot                                                                                | BOOT: tap to engage or bypass, hold 1.5 s for maintenance mode |
+| Waveshare ESP32-S3-Touch-LCD-1.69, I2S ADC/DAC  | `esp32-s3-touch-lcd-1.69` | 16 MB | ESP32-S3R8, 8 MB PSRAM, 240 × 280 LCD, touch, no SD slot; audio over I2S, see [docs/hardware/LCD_1.69.md](docs/hardware/LCD_1.69.md) | Touchscreen; BOOT: tap to bypass, hold 1.5 s for maintenance   |
 
 AMOLED 2.06 is the reference board and the default build/flash target. The
 AMOLED 2.41 and LCD 3.5B/3.5B-C are optional targets; their display dimensions,

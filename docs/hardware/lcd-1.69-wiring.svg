@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1110" viewBox="0 0 1500 1110" font-family="Helvetica, Arial, sans-serif">
+<rect width="1500" height="1110" fill="#fbfaf7"/>
+<text x="30" y="42" font-size="26" font-weight="bold" text-anchor="start" fill="#111" >CoyoPedal on Waveshare ESP32-S3-Touch-LCD-1.69: wiring</text>
+<text x="30" y="68" font-size="14" font-weight="normal" text-anchor="start" fill="#444" >I2S ADC (bus clock master, 96 kHz) -&gt; ESP32-S3 (I2S slave, resamples to 48 kHz) -&gt; I2S DAC (slave). All logic is 3.3 V. Unverified on real parts: check every pin label against your modules before powering up.</text>
+<rect x="590" y="150" width="330" height="560" rx="18" fill="#1f3b73" stroke="#0d1f40" stroke-width="3"/>
+<rect x="710" y="190" width="170" height="200" rx="12" fill="#0b0b0b" stroke="#555" stroke-width="2"/>
+<text x="795" y="280" font-size="15" font-weight="bold" text-anchor="middle" fill="#9ab" >1.69&quot; LCD</text>
+<text x="795" y="300" font-size="13" font-weight="normal" text-anchor="middle" fill="#9ab" >240 x 280 touch</text>
+<text x="795" y="430" font-size="18" font-weight="bold" text-anchor="middle" fill="#fff" >Waveshare</text>
+<text x="795" y="452" font-size="16" font-weight="bold" text-anchor="middle" fill="#fff" >ESP32-S3-Touch-LCD-1.69</text>
+<text x="795" y="474" font-size="13" font-weight="normal" text-anchor="middle" fill="#cfd8ea" >ESP32-S3R8, 16 MB flash, 8 MB PSRAM</text>
+<text x="795" y="496" font-size="13" font-weight="normal" text-anchor="middle" fill="#cfd8ea" >BOOT = footswitch (tap bypass,</text>
+<text x="795" y="514" font-size="13" font-weight="normal" text-anchor="middle" fill="#cfd8ea" >hold 1.5 s maintenance)</text>
+<text x="795" y="536" font-size="13" font-weight="normal" text-anchor="middle" fill="#cfd8ea" >PWR hold 2 s = off on battery</text>
+<rect x="598" y="172" width="28" height="378" rx="4" fill="#111" stroke="#444" stroke-width="2"/>
+<circle cx="612" cy="190" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="195" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >18</text>
+<circle cx="612" cy="224" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="229" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >17</text>
+<circle cx="612" cy="258" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="263" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >3</text>
+<circle cx="612" cy="292" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="297" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >2</text>
+<circle cx="612" cy="326" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="331" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >SCL</text>
+<circle cx="612" cy="360" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="365" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >SDA</text>
+<circle cx="612" cy="394" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="399" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >TX</text>
+<circle cx="612" cy="428" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="433" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >RX</text>
+<circle cx="612" cy="462" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="467" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >3V3</text>
+<circle cx="612" cy="496" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="501" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >G</text>
+<circle cx="612" cy="530" r="7" fill="#d4af37" stroke="#222" stroke-width="2"/>
+<text x="628" y="535" font-size="13" font-weight="bold" text-anchor="start" fill="#fff" >5V</text>
+<text x="600" y="586" font-size="12" font-weight="normal" text-anchor="start" fill="#fff" >11-pin edge header</text>
+<rect x="810" y="640" width="80" height="34" rx="4" fill="#eee" stroke="#555" stroke-width="2"/>
+<text x="850" y="662" font-size="13" font-weight="bold" text-anchor="middle" fill="#111" >BAT</text>
+<text x="822" y="696" font-size="22" font-weight="bold" text-anchor="middle" fill="#fff" >-</text>
+<text x="878" y="696" font-size="22" font-weight="bold" text-anchor="middle" fill="#fff" >+</text>
+<rect x="630" y="640" width="70" height="34" rx="4" fill="#eee" stroke="#555" stroke-width="2"/>
+<text x="665" y="662" font-size="13" font-weight="bold" text-anchor="middle" fill="#111" >RTC</text>
+<text x="665" y="696" font-size="11" font-weight="bold" text-anchor="middle" fill="#ffb3b3" >not for the LiPo</text>
+<text x="795" y="610" font-size="12" font-weight="normal" text-anchor="middle" fill="#cfd8ea" >USB-C: flash + charge</text>
+<rect x="110" y="150" width="300" height="330" rx="14" fill="#0f6b4f" stroke="#063b2b" stroke-width="3"/>
+<text x="260.0" y="184" font-size="17" font-weight="bold" text-anchor="middle" fill="#fff" >EBTools I2S ADC (WM8782)</text>
+<text x="260.0" y="206" font-size="12" font-weight="normal" text-anchor="middle" fill="#d9f2e8" >jumpers: MASTER, I2S format, 24-bit, 96 kHz</text>
+<text x="260.0" y="224" font-size="12" font-weight="normal" text-anchor="middle" fill="#d9f2e8" >MCLK: on-board 24.576 MHz, leave unconnected</text>
+<circle cx="388" cy="260" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="374" y="265" font-size="14" font-weight="bold" text-anchor="end" fill="#111" >VCC</text>
+<circle cx="388" cy="292" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="374" y="297" font-size="14" font-weight="bold" text-anchor="end" fill="#111" >GND</text>
+<circle cx="388" cy="324" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="374" y="329" font-size="14" font-weight="bold" text-anchor="end" fill="#111" >DGND</text>
+<circle cx="388" cy="356" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="374" y="361" font-size="14" font-weight="bold" text-anchor="end" fill="#111" >LRCK</text>
+<circle cx="388" cy="388" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="374" y="393" font-size="14" font-weight="bold" text-anchor="end" fill="#111" >DATA</text>
+<circle cx="388" cy="420" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="374" y="425" font-size="14" font-weight="bold" text-anchor="end" fill="#111" >BICK</text>
+<circle cx="388" cy="452" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="374" y="457" font-size="14" font-weight="bold" text-anchor="end" fill="#111" >MCLK</text>
+<rect x="130" y="420" width="90" height="40" rx="6" fill="#ccc" stroke="#555" stroke-width="2"/>
+<text x="175" y="446" font-size="12" font-weight="bold" text-anchor="middle" fill="#111" >3.5 mm IN</text>
+<rect x="1090" y="150" width="320" height="430" rx="14" fill="#5b2c83" stroke="#2e1545" stroke-width="3"/>
+<text x="1250.0" y="184" font-size="17" font-weight="bold" text-anchor="middle" fill="#fff" >I2S DAC, PCM5102A module</text>
+<text x="1250.0" y="206" font-size="12" font-weight="normal" text-anchor="middle" fill="#eadcf5" >(extra part, not in your order)</text>
+<text x="1250.0" y="224" font-size="12" font-weight="normal" text-anchor="middle" fill="#eadcf5" >slave; PLL from BCK, so SCK goes to GND</text>
+<circle cx="1112" cy="260" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="1126" y="265" font-size="14" font-weight="bold" text-anchor="start" fill="#111" >VIN</text>
+<circle cx="1112" cy="290" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="1126" y="295" font-size="14" font-weight="bold" text-anchor="start" fill="#111" >GND</text>
+<circle cx="1112" cy="320" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="1126" y="325" font-size="14" font-weight="bold" text-anchor="start" fill="#111" >LCK</text>
+<circle cx="1112" cy="350" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="1126" y="355" font-size="14" font-weight="bold" text-anchor="start" fill="#111" >DIN</text>
+<circle cx="1112" cy="380" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="1126" y="385" font-size="14" font-weight="bold" text-anchor="start" fill="#111" >BCK</text>
+<circle cx="1112" cy="410" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="1126" y="415" font-size="14" font-weight="bold" text-anchor="start" fill="#111" >SCK</text>
+<circle cx="1112" cy="440" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="1126" y="445" font-size="14" font-weight="bold" text-anchor="start" fill="#111" >XSMT</text>
+<circle cx="1112" cy="470" r="7" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="1126" y="475" font-size="14" font-weight="bold" text-anchor="start" fill="#111" >FLT/DEMP/FMT</text>
+<rect x="1300" y="520" width="90" height="40" rx="6" fill="#ccc" stroke="#555" stroke-width="2"/>
+<text x="1345" y="546" font-size="12" font-weight="bold" text-anchor="middle" fill="#111" >3.5 mm OUT</text>
+<polyline points="388,420 470,420 470,224 612,224" fill="none" stroke="#e67e22" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="388,356 500,356 500,190 612,190" fill="none" stroke="#8e44ad" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="388,388 530,388 530,258 612,258" fill="none" stroke="#27ae60" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="388,260 440,260 440,530 612,530" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="388,292 455,292 455,496 612,496" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="388,324 455,324 455,292 455,292" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="455" cy="292" r="6" fill="#222" stroke="#222" stroke-width="1"/>
+<polyline points="612,224 600,224 600,112 1040,112 1040,380 1112,380" fill="none" stroke="#e67e22" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="612,190 600,190 600,124 1010,124 1010,320 1112,320" fill="none" stroke="#8e44ad" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="600" cy="224" r="6" fill="#e67e22" stroke="#222" stroke-width="1"/>
+<circle cx="600" cy="190" r="6" fill="#8e44ad" stroke="#222" stroke-width="1"/>
+<polyline points="612,292 600,292 600,100 1060,100 1060,350 1112,350" fill="none" stroke="#2c7be5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="612,462 582,462 582,745 980,745 980,260 1112,260" fill="none" stroke="#f0a500" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="612,496 582,496 582,758 995,758 995,290 1112,290" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1112,410 1087,410 995,410" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="995" cy="410" r="6" fill="#222" stroke="#222" stroke-width="1"/>
+<polyline points="1112,440 980,440" fill="none" stroke="#f0a500" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="980" cy="440" r="6" fill="#f0a500" stroke="#222" stroke-width="1"/>
+<text x="1126" y="494" font-size="11" font-weight="normal" text-anchor="start" fill="#eadcf5" >tie low (most boards: solder jumpers H1L, H2L, H4L = L)</text>
+<text x="1126" y="458" font-size="11" font-weight="normal" text-anchor="start" fill="#eadcf5" >high = unmuted (H3L = H)</text>
+<text x="110" y="515" font-size="16" font-weight="bold" text-anchor="start" fill="#111" >Edge-header pin use</text>
+<text x="110" y="539" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >GPIO18 = I2S WS (LRCK in)</text>
+<text x="110" y="560" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >GPIO17 = I2S BCLK (in)</text>
+<text x="110" y="581" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >GPIO3 = I2S DIN (from ADC)</text>
+<text x="110" y="602" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >GPIO2 = I2S DOUT (to DAC)</text>
+<text x="110" y="623" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >3.3 V out (to DAC VIN)</text>
+<text x="110" y="644" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >Ground</text>
+<text x="110" y="665" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >5 V = USB VBUS only</text>
+<text x="110" y="692" font-size="13" font-weight="normal" text-anchor="start" fill="#555" >SCL/SDA, TX/RX: unused (TX/RX free for a future footswitch)</text>
+<rect x="110" y="760" width="150" height="60" rx="8" fill="#eee" stroke="#555" stroke-width="2"/>
+<text x="185" y="795" font-size="15" font-weight="bold" text-anchor="middle" fill="#111" >Guitar</text>
+<rect x="300" y="760" width="190" height="60" rx="8" fill="#fff3d6" stroke="#b8860b" stroke-width="2"/>
+<text x="395" y="787" font-size="14" font-weight="bold" text-anchor="middle" fill="#111" >Buffer / preamp</text>
+<text x="395" y="805" font-size="12" font-weight="normal" text-anchor="middle" fill="#111" >1 M input, line out</text>
+<polyline points="260,790 300,790" fill="none" stroke="#555" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="490,790 530,790 530,740 60,740 60,440 130,440" fill="none" stroke="#555" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="70" y="732" font-size="12" font-weight="normal" text-anchor="start" fill="#444" >TRS or TS cable, guitar on the tip (left channel)</text>
+<rect x="1250" y="620" width="160" height="60" rx="8" fill="#eee" stroke="#555" stroke-width="2"/>
+<text x="1330" y="646" font-size="14" font-weight="bold" text-anchor="middle" fill="#111" >Amp return /</text>
+<text x="1330" y="664" font-size="14" font-weight="bold" text-anchor="middle" fill="#111" >headphones</text>
+<polyline points="1390,540 1440,540 1440,650 1410,650" fill="none" stroke="#555" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="1040" y="800" width="300" height="80" rx="10" fill="#cfe8ff" stroke="#2c5d8a" stroke-width="2"/>
+<text x="1190" y="830" font-size="14" font-weight="bold" text-anchor="middle" fill="#111" >MakerFocus 1S LiPo 3.7 V 3000 mAh</text>
+<text x="1190" y="852" font-size="12" font-weight="normal" text-anchor="middle" fill="#111" >&quot;JST 1.25&quot; (1.25 mm pitch) plug</text>
+<text x="1190" y="870" font-size="12" font-weight="bold" text-anchor="middle" fill="#a40000" >red = +, black = -</text>
+<polyline points="1080,800 1080,782 826,782 826,674" fill="none" stroke="#222" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="1120,800 1120,792 874,792 874,674" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1190" y="900" font-size="12" font-weight="bold" text-anchor="middle" fill="#a40000" >board BAT socket: + is the right-hand pin (silkscreen +)</text>
+<rect x="30" y="925" width="970" height="165" rx="10" fill="#fff0f0" stroke="#c0392b" stroke-width="2"/>
+<text x="48" y="953" font-size="16" font-weight="bold" text-anchor="start" fill="#a40000" >Check before power-up</text>
+<text x="48" y="977" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >1. LiPo polarity: these plugs are not standardised. Measure the plug with a meter. Red/+ must land on the board pin marked +.</text>
+<text x="48" y="996" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   If it is reversed, swap the two crimp pins in the housing (lift the tabs). Never plug the LiPo into the RTC socket.</text>
+<text x="48" y="1015" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >2. The ADC module wants 5 V on VCC. The board’s 5V pin is USB VBUS only, so on battery the ADC is unpowered:</text>
+<text x="48" y="1034" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   add a small 5 V boost (fed from 3V3 or the battery) for battery use. Keep its ground at the board’s G pin.</text>
+<text x="48" y="1053" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >3. The ADC is line level (about 10 k input). A passive guitar needs a buffer or preamp in front of it.</text>
+<text x="48" y="1072" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >4. The DAC line out (about 2 V rms) is hotter than a guitar: use an amp’s effects return, a line input or headphones.</text>
+<text x="1040" y="940" font-size="15" font-weight="bold" text-anchor="start" fill="#111" >Wire colours</text>
+<polyline points="1040,958 1070,958" fill="none" stroke="#e67e22" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="963" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >BCLK  ADC BICK -&gt; GPIO17 -&gt; DAC BCK</text>
+<polyline points="1040,977 1070,977" fill="none" stroke="#8e44ad" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="982" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >WS  ADC LRCK -&gt; GPIO18 -&gt; DAC LCK</text>
+<polyline points="1040,996 1070,996" fill="none" stroke="#27ae60" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1001" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >ADC DATA -&gt; GPIO3</text>
+<polyline points="1040,1015 1070,1015" fill="none" stroke="#2c7be5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1020" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >GPIO2 -&gt; DAC DIN</text>
+<polyline points="1040,1034 1070,1034" fill="none" stroke="#d62728" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1039" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >5 V</text>
+<polyline points="1040,1053 1070,1053" fill="none" stroke="#f0a500" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1058" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >3.3 V</text>
+<polyline points="1040,1072 1070,1072" fill="none" stroke="#222" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1077" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >Ground</text>
+</svg>
