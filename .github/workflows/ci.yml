@@ -116,11 +116,19 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            ~/esp
+            ~/esp32/esp-idf-v6.0.2
             ~/.espressif
-          key: esp-idf-6.0.2-${{ runner.os }}
+          key: esp-idf-v6.0.2-esp32s3-${{ runner.os }}
       - run: npm ci
-      - run: npx gea setup --esp-idf
+      # The exact ESP-IDF the build pins, where gea looks for it. `gea setup
+      # --esp-idf` now installs a newer release (6.1), which fails the build.
+      - name: Install ESP-IDF 6.0.2
+        run: |
+          IDF="$HOME/esp32/esp-idf-v6.0.2"
+          if [ ! -x "$IDF/install.sh" ]; then
+            git clone -b v6.0.2 --depth 1 --recursive --shallow-submodules https://github.com/espressif/esp-idf.git "$IDF"
+          fi
+          "$IDF/install.sh" esp32s3
       # A board alias is normally created by `gea setup` against a board that is
       # plugged in, and it remembers that unit's USB serial number. A build
       # needs neither: what it reads is the target, which says which display,

@@ -121,17 +121,23 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: |
-            ~/esp
+            ~/esp32/esp-idf-v6.0.2
             ~/.espressif
-          key: esp-idf-6.0.2-${{ runner.os }}
+          key: esp-idf-v6.0.2-esp32s3-${{ runner.os }}
       - run: npm ci
-      - run: npx gea setup --esp-idf
+      # The exact ESP-IDF the build pins, where gea looks for it. `gea setup
+      # --esp-idf` now installs a newer release (6.1), which fails the build.
+      - name: Install ESP-IDF 6.0.2
+        run: |
+          IDF="$HOME/esp32/esp-idf-v6.0.2"
+          if [ ! -x "$IDF/install.sh" ]; then
+            git clone -b v6.0.2 --depth 1 --recursive --shallow-submodules https://github.com/espressif/esp-idf.git "$IDF"
+          fi
+          "$IDF/install.sh" esp32s3
       - name: Build
         env:
           GEATSC2_GEA_PLUGIN: ${{ github.workspace }}/node_modules/@geastack/geatsc-plugin-gea/dist/host-shims
-        # `gea setup` puts ESP-IDF in ~/esp/esp-idf; a bare --target build looks
-        # in ~/esp32/esp-idf-v6.0.2 unless told.
-        run: IDF_PATH="$HOME/esp/esp-idf" npx gea build --target esp32-s3-touch-lcd-1.69
+        run: npx gea build --target esp32-s3-touch-lcd-1.69
       # The app image is what the editor's "Update firmware" installs.
       - uses: actions/upload-artifact@v4
         with:
