@@ -1047,6 +1047,8 @@ bool coyopedal_stage_select_song(int) {
 // The desktop link (services/usb_link.cpp) hands its sound-changing work to
 // the UI task through one slot, so a host edit never runs beside a touch or a
 // knob job. The UI task services the slot every frame (board_bridge.cpp).
+// The browser build has no link and no FreeRTOS: nothing is ever queued.
+#if defined(ESP_PLATFORM)
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 
@@ -1097,3 +1099,13 @@ void coyopedal_stage_service_host() {
     call->fn(call->arg);
     xSemaphoreGive(host_done);
 }
+
+#else
+
+bool coyopedal_stage_call(void (*fn)(void*), void* arg) {
+    fn(arg);
+    return true;
+}
+void coyopedal_stage_service_host() {}
+
+#endif

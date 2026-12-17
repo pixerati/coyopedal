@@ -129,7 +129,9 @@ jobs:
       - name: Build
         env:
           GEATSC2_GEA_PLUGIN: ${{ github.workspace }}/node_modules/@geastack/geatsc-plugin-gea/dist/host-shims
-        run: npx gea build --target esp32-s3-touch-lcd-1.69
+        # `gea setup` puts ESP-IDF in ~/esp/esp-idf; a bare --target build looks
+        # in ~/esp32/esp-idf-v6.0.2 unless told.
+        run: IDF_PATH="$HOME/esp/esp-idf" npx gea build --target esp32-s3-touch-lcd-1.69
       # The app image is what the editor's "Update firmware" installs.
       - uses: actions/upload-artifact@v4
         with:
