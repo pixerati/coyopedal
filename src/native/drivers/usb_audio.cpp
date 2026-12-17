@@ -764,9 +764,13 @@ IRAM_ATTR void stage_a_task(void*) noexcept {
                 std::fill_n(slot.audio, kFrames, 0.0F);
             } else if (!pedal_bypassed.load(std::memory_order_relaxed)) {
                 slot.cabinet = pedalboard_cabinet_enabled();
-                slot.effect_mask = coyopedal_fx_enabled_mask();
-                slot.chain = slot.effect_mask != 0U;
-                slot.delay = (slot.effect_mask & (1U << COYOPEDAL_FX_DELAY)) != 0U;
+                // Enabled blocks and their route, latched once for every
+                // stage this block passes through.
+                slot.effect_mask = coyopedal_fx_chain_snapshot();
+                slot.chain = coyopedal_fx_pre_mask(slot.effect_mask) != 0U;
+                // "delay" is the post-profile mono stage: whatever the route
+                // places after the amp, the delay by default.
+                slot.delay = coyopedal_fx_post_mask(slot.effect_mask) != 0U;
                 slot.reverb = (slot.effect_mask & (1U << COYOPEDAL_FX_REVERB)) != 0U;
                 if (slot.chain) {
                     coyopedal_fx_process_pre_masked(slot.audio, kFrames, slot.effect_mask);

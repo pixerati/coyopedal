@@ -43,3 +43,12 @@ const char* coyopedal_stage_stomp_name();
 void coyopedal_stage_next_stomp();
 // A preset was loaded or saved some other way (touch); keeps the song in step.
 void coyopedal_stage_preset_changed();
+// The setlist position (-1 with no setlist), and a jump to a song. UI task.
+int coyopedal_stage_song();
+bool coyopedal_stage_select_song(int index);
+
+// Runs fn(arg) on the UI task and waits for it; false if the UI task did not
+// take it within five seconds (no panel running). Any task but the UI task.
+bool coyopedal_stage_call(void (*fn)(void*), void* arg);
+// UI task, every frame: runs a pending coyopedal_stage_call.
+void coyopedal_stage_service_host();

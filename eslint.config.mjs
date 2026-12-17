@@ -12,6 +12,9 @@ export default tseslint.config(
       '.gea/**',
       // Emscripten's generated glue for the WASM panel.
       'web/dist/**',
+      // The desktop editor's build output.
+      'desktop/dist/**',
+      'desktop/release/**',
       'third_party/**',
       '**/.env*',
       '**/.npmrc*',
@@ -26,6 +29,17 @@ export default tseslint.config(
   {
     files: ['src/ui/**/*.{ts,tsx}', 'src/preview/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    // Electron's main and preload scripts are CommonJS.
+    files: ['desktop/electron/**/*.cjs'],
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
+  },
+  {
+    files: ['desktop/src/**/*.{ts,tsx}', 'desktop/public/**/*.js'],
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.worker, ...globals.audioWorklet },
+    },
   },
   {
     rules: {

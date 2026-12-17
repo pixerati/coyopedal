@@ -91,7 +91,8 @@
           "esp_driver_sdmmc",
           "esp_driver_gpio",
           "esp_driver_i2c",
-          "esp_driver_i2s"
+          "esp_driver_i2s",
+          "esp_driver_usb_serial_jtag"
         ],
         "linkOptions": [
           "-Wl,--wrap=tlsf_memalign_offs",
@@ -451,7 +452,8 @@
               "COYOPEDAL_I2S_DOUT_GPIO": 2,
               "COYOPEDAL_MODEL_PORTAL": 1,
               "COYOPEDAL_ENCODERS": 1,
-              "COYOPEDAL_ENCODER_PCF8574": 1
+              "COYOPEDAL_ENCODER_PCF8574": 1,
+              "COYOPEDAL_USB_LINK": 1
             }
           }
         }
@@ -474,6 +476,7 @@
       "src/native/services/internal_call.cpp",
       "src/native/services/remote_service.cpp",
       "src/native/services/model_portal.cpp",
+      "src/native/services/usb_link.cpp",
       "src/native/services/ble_discovery.cpp",
       "src/native/services/network_thread.c",
       "src/native/storage/model_import.cpp",

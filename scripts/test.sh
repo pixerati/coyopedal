@@ -22,6 +22,8 @@ npm run check:frontend
 # The native lowering of this same TSX is checked by the firmware build, which
 # the gea CLI owns; nothing here re-invokes the compiler with its own flags.
 c++ -std=c++20 -O2 -Isrc src/audio/effects.cpp tests/effects_test.cpp -o build/effects_test
+c++ -std=c++20 -O1 -g -fsanitize=address,undefined -Isrc -Itests src/audio/effects.cpp tests/effects_route_test.cpp -o build/effects_route_test
+build/effects_route_test
 cjson=third_party/cjson
 cc -DCJSON_NESTING_LIMIT=32 -c "$cjson/cJSON.c" -o build/cjson.o
 # The preset document's reader and writer, as C, which is what the firmware

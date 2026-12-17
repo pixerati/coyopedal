@@ -4,6 +4,7 @@
 #include "audio/usb_frame_processor.h"
 #include "nvs.h"
 #include <cassert>
+#include <memory>
 #include <vector>
 #include <cstring>
 #include <string>
@@ -218,6 +219,68 @@ int main() {
     assert(panel_presets::from_json(with_ir.c_str(), with_ir.size()));
     assert(panel_presets::load(0));
     assert(cabinet.enabled && cabinet.level == -30 && !std::strcmp(cabinet.path, "Clean/V30.wav"));
+
+    // A routed chain survives save, the document and a reload.
+    {
+        assert(panel_presets::load(0));
+        const uint32_t routed = COYOPEDAL_FX_DELAY | (COYOPEDAL_FX_GATE << 3) |
+                                (COYOPEDAL_FX_COMPRESSOR << 6) | (COYOPEDAL_FX_MODULATION << 9) |
+                                (COYOPEDAL_FX_OVERDRIVE << 12) | (3u << 15);
+        coyopedal_fx_set_route(routed);
+        assert(panel_presets::edited());
+        assert(panel_presets::save());
+        assert(!panel_presets::edited());
+        std::string text(panel_presets::json_capacity(), '\0');
+        text.resize(panel_presets::to_json(text.data(), text.size()));
+        assert(text.find("\"chain\": [\"delay\", \"gate\", \"compressor\", \"amp\", "
+                         "\"modulation\", \"overdrive\"]") != std::string::npos);
+        coyopedal_fx_set_route(COYOPEDAL_FX_ROUTE_DEFAULT);
+        assert(panel_presets::from_json(text.c_str(), text.size()));
+        assert(panel_presets::load(0));
+        assert(coyopedal_fx_route() == routed);
+        // A bad chain is refused with a reason, and the list is untouched.
+        std::string bad = text;
+        bad.replace(bad.find("\"delay\", \"gate\""), 15, "\"gate\", \"gate\" ");
+        assert(!panel_presets::from_json(bad.c_str(), bad.size()));
+        assert(std::string(panel_presets::error()).find("chain") != std::string::npos);
+        coyopedal_fx_set_route(COYOPEDAL_FX_ROUTE_DEFAULT);
+        assert(panel_presets::save());
+    }
+
+    // Upgrade an actual v4 layout (no route): every preset plays the default chain.
+    {
+        struct V4Sound {
+            char profile[24];
+            int16_t amp[6], params[6][5];
+            uint8_t enabled[6], amp_on, presence;
+            coyopedal_cabinet_setting_t cabinet;
+        };
+        struct V4Preset {
+            char name[24];
+            V4Sound sound;
+        };
+        struct V4Store {
+            uint32_t version, count;
+            V4Preset presets[32];
+        };
+        auto v4 = std::make_unique<V4Store>();
+        v4->version = 4;
+        v4->count = 1;
+        std::strcpy(v4->presets[0].name, "Four");
+        std::strcpy(v4->presets[0].sound.profile, "sd-model");
+        v4->presets[0].sound.amp[0] = 9;
+        v4->presets[0].sound.amp_on = 1;
+        saved.assign(reinterpret_cast<unsigned char*>(v4.get()),
+                     reinterpret_cast<unsigned char*>(v4.get()) + sizeof(V4Store));
+        remembered = 0;
+        coyopedal_fx_set_route(0x12345);
+        panel_presets::init();
+        assert(panel_presets::count() == 1);
+        assert(std::string(panel_presets::name(0)) == "Four");
+        assert(panel_presets::load(0));
+        assert(gains[0] == 9);
+        assert(coyopedal_fx_route() == COYOPEDAL_FX_ROUTE_DEFAULT);
+    }
 
     // Upgrade an actual v3 binary layout, retaining every old field and selection.
     struct LegacySound {

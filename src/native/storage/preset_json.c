@@ -46,6 +46,64 @@ static bool copy_text(char* const out, const size_t capacity, const cJSON* const
     return true;
 }
 
+// The same test as coyopedal_fx_route_valid(), kept here so the document code
+// builds on the host without the DSP.
+static bool route_ok(const uint32_t route) {
+    if ((route >> 18) != 0U || ((route >> 15) & 7U) > COYOPEDAL_FX_ROUTE_SLOTS) {
+        return false;
+    }
+    unsigned seen = 0U;
+    for (unsigned position = 0; position < COYOPEDAL_FX_ROUTE_SLOTS; ++position) {
+        const unsigned block = (route >> (3U * position)) & 7U;
+        if (block >= COYOPEDAL_FX_BLOCK_COUNT || block == COYOPEDAL_FX_REVERB ||
+            (seen & (1U << block)) != 0U) {
+            return false;
+        }
+        seen |= 1U << block;
+    }
+    return true;
+}
+
+static bool read_chain(const cJSON* const chain, uint32_t* const route) {
+    if (!cJSON_IsArray(chain) || cJSON_GetArraySize(chain) != (int)COYOPEDAL_FX_ROUTE_SLOTS + 1) {
+        return false;
+    }
+    uint32_t word = 0U;
+    unsigned position = 0U;
+    unsigned split = COYOPEDAL_FX_ROUTE_SLOTS + 1U;
+    unsigned seen = 0U;
+    const cJSON* item = NULL;
+    cJSON_ArrayForEach(item, chain) {
+        if (!cJSON_IsString(item) || item->valuestring == NULL) {
+            return false;
+        }
+        if (strcmp(item->valuestring, "amp") == 0) {
+            if (split <= COYOPEDAL_FX_ROUTE_SLOTS) {
+                return false;
+            }
+            split = position;
+            continue;
+        }
+        unsigned block = 0U;
+        while (block < COYOPEDAL_FX_BLOCK_COUNT && strcmp(block_names[block], item->valuestring)) {
+            ++block;
+        }
+        if (block >= COYOPEDAL_FX_BLOCK_COUNT || block == COYOPEDAL_FX_REVERB ||
+            (seen & (1U << block)) != 0U || position >= COYOPEDAL_FX_ROUTE_SLOTS) {
+            return false;
+        }
+        seen |= 1U << block;
+        word |= (uint32_t)block << (3U * position);
+        ++position;
+    }
+    if (split > COYOPEDAL_FX_ROUTE_SLOTS || position != COYOPEDAL_FX_ROUTE_SLOTS) {
+        return false;
+    }
+    word |= (uint32_t)split << 15;
+    *route = word == COYOPEDAL_FX_ROUTE_DEFAULT ? 0U : word;
+    return true;
+}
+
 static bool read_block(const cJSON* const entry, coyopedal_preset_record_t* const preset,
                        char* const error, const size_t error_capacity) {
     const cJSON* const name = cJSON_GetObjectItemCaseSensitive(entry, "block");
@@ -127,6 +185,20 @@ static bool read_preset(const cJSON* const entry, coyopedal_preset_record_t* con
     // written by hand should not have to say so to make a sound.
     const cJSON* const amp_on = cJSON_GetObjectItemCaseSensitive(entry, "ampOn");
     preset->amp_on = amp_on == NULL || !cJSON_IsFalse(amp_on);
+
+    // "chain": the run order, with "amp" where the profile sits, e.g.
+    // ["gate", "compressor", "modulation", "overdrive", "amp", "delay"]. Absent
+    // is the default chain. The reverb is always last and is not listed.
+    const cJSON* const chain = cJSON_GetObjectItemCaseSensitive(entry, "chain");
+    preset->route = 0U;
+    if (chain != NULL) {
+        if (!read_chain(chain, &preset->route)) {
+            say(error, error_capacity,
+                "chain must list gate, compressor, overdrive, modulation, "
+                "delay and amp once each");
+            return false;
+        }
+    }
 
     const cJSON* const cabinet = cJSON_GetObjectItemCaseSensitive(entry, "cabinet");
     if (cabinet != NULL) {
@@ -268,6 +340,18 @@ size_t coyopedal_presets_to_json(const coyopedal_preset_record_t* const presets,
             put_string(&w, preset->cabinet.path);
             put(&w, ", \"enabled\": %s, \"level\": %d },\n",
                 preset->cabinet.enabled ? "true" : "false", (int)preset->cabinet.level);
+        }
+        if (route_ok(preset->route) && preset->route != COYOPEDAL_FX_ROUTE_DEFAULT) {
+            const uint32_t route = preset->route;
+            const unsigned split = (route >> 15) & 7U;
+            put(&w, "      \"chain\": [");
+            for (unsigned position = 0; position <= COYOPEDAL_FX_ROUTE_SLOTS; ++position) {
+                const unsigned slot = position < split ? position : position - 1U;
+                const char* const label =
+                    position == split ? "amp" : block_names[(route >> (3U * slot)) & 7U];
+                put(&w, "%s\"%s\"", position ? ", " : "", label);
+            }
+            put(&w, "],\n");
         }
         put(&w, "      \"blocks\": [\n");
         for (unsigned block = 0; block < COYOPEDAL_FX_BLOCK_COUNT; ++block) {

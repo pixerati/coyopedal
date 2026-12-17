@@ -1,0 +1,138 @@
+name: Desktop editor
+
+# Builds the CoyoPedal Editor (desktop/) for macOS and Windows, and the LCD 1.69
+# firmware image it flashes. Nothing here is signed: macOS asks once, on first
+# open, whether to trust the app (right-click > Open).
+
+on:
+  push:
+    paths: ['desktop/**', 'src/**', '.github/workflows/desktop.yml']
+  pull_request:
+    paths: ['desktop/**', 'src/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: '22.13.0'
+  EMSDK_VERSION: '4.0.18'
+
+jobs:
+  engine:
+    name: Audition engine and tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: ${{ env.EMSDK_VERSION }}
+          actions-cache-folder: emsdk-${{ env.EMSDK_VERSION }}
+      # The pedal's own DSP, compiled for the audition player.
+      - run: npm run build:engine
+      - run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:renderer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audition-engine
+          path: desktop/public/audition.wasm
+          if-no-files-found: error
+
+  mac:
+    name: macOS app
+    needs: engine
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: audition-engine
+          path: desktop/public
+      - run: npm ci
+      - run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoyoPedal-Editor-mac
+          path: desktop/release/*.dmg
+          if-no-files-found: error
+
+  windows:
+    name: Windows app
+    needs: engine
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: audition-engine
+          path: desktop/public
+      - run: npm ci
+      - run: npm run dist:win
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CoyoPedal-Editor-windows
+          path: desktop/release/*.exe
+          if-no-files-found: error
+
+  firmware:
+    name: LCD 1.69 firmware image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow fonttools
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/esp
+            ~/.espressif
+          key: esp-idf-6.0.2-${{ runner.os }}
+      - run: npm ci
+      - run: npx gea setup --esp-idf
+      - name: Build
+        env:
+          GEATSC2_GEA_PLUGIN: ${{ github.workspace }}/node_modules/@geastack/geatsc-plugin-gea/dist/host-shims
+        run: npx gea build --target esp32-s3-touch-lcd-1.69
+      # The app image is what the editor's "Update firmware" installs.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pedalboard-lcd169
+          path: build/pedalboard.bin
+          if-no-files-found: error
