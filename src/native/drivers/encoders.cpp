@@ -12,7 +12,7 @@
 
 #include "control.h"
 #include "audio/effects.h"
-#include "panel_presets.hpp"
+#include "stage_ui.h"
 #include "remote_service.h"
 
 #include "driver/gpio.h"
@@ -22,7 +22,6 @@
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "esp_system.h"
-#include "nvs.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/idf_additions.h"
 #include "freertos/semphr.h"
@@ -34,9 +33,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-
-void s3_v1_ui_wake();
-void pedalboard_panel_knobs_activity();
 
 namespace {
 constexpr const char* kTag = "encoders";
@@ -280,210 +276,48 @@ void hw_start() {
 }
 #endif
 
-// One page is a pair of parameters. Block 6 is the amp
-// (COYOPEDAL_CONTROL_AMP_BLOCK): input, drive, level, bass, mid, treble.
-struct Target {
-    std::uint8_t block, index;
-    const char* block_name;
-    const char* name;
-};
-struct Page {
-    Target left, right;
-};
-constexpr std::uint8_t kAmp = COYOPEDAL_CONTROL_AMP_BLOCK;
-constexpr Page kPages[] = {
-    {{kAmp, 1, "Amp", "Gain"}, {kAmp, 2, "Amp", "Volume"}},
-    {{kAmp, 5, "Amp", "Treble"}, {kAmp, 3, "Amp", "Bass"}},
-    {{kAmp, 4, "Amp", "Mid"}, {kAmp, COYOPEDAL_CONTROL_AMP_PRESENCE, "Amp", "Presence"}},
-    {{COYOPEDAL_FX_DELAY, 0, "Delay", "Time"}, {COYOPEDAL_FX_DELAY, 1, "Delay", "Feedback"}},
-    {{COYOPEDAL_FX_DELAY, 2, "Delay", "Mix"}, {COYOPEDAL_FX_REVERB, 1, "Reverb", "Mix"}},
-    {{COYOPEDAL_FX_REVERB, 2, "Reverb", "Decay"}, {COYOPEDAL_FX_REVERB, 3, "Reverb", "Damping"}},
-    {{COYOPEDAL_FX_OVERDRIVE, 0, "Drive", "Drive"}, {COYOPEDAL_FX_OVERDRIVE, 2, "Drive", "Level"}},
-    {{COYOPEDAL_FX_MODULATION, 0, "Chorus", "Rate"},
-     {COYOPEDAL_FX_MODULATION, 1, "Chorus", "Depth"}},
-};
-constexpr unsigned kPageCount = sizeof kPages / sizeof kPages[0];
-constexpr int kAmpStep = 5; // tenths of a dB, as the panel steps it
-
-std::atomic<unsigned> page{0}, revision{0};
 std::atomic<bool> any_present{false};
-const char* volatile status = "";
-std::int64_t status_until = 0;
 bool audio{};
 
-void changed() {
-    revision.fetch_add(1, std::memory_order_relaxed);
-#if !defined(GEA_EMBEDDED_NO_DISPLAY) || !GEA_EMBEDDED_NO_DISPLAY
-    s3_v1_ui_wake();
-#endif
-}
-
-int current(const Target& t) {
-    if (t.block == kAmp && t.index == COYOPEDAL_CONTROL_AMP_PRESENCE)
-        return coyopedal_ui_control_presence();
-    if (t.block == kAmp) {
-        coyopedal_control_state_t state{};
-        coyopedal_ui_control_state(&state);
-        return state.amp[t.index];
-    }
-    return coyopedal_fx_param(static_cast<coyopedal_fx_block_t>(t.block), t.index);
-}
-
-void nudge(const Target& t, int detents) {
-    // A fast spin covers a range like delay time (20-2000 ms) in a few turns.
-    const int steps = detents * (std::abs(detents) >= 3 ? 4 : 1);
-    if (t.block == kAmp) {
-        (void)coyopedal_ui_control_set_param(t.block, t.index, current(t) + steps * kAmpStep);
-    } else {
-        const auto block = static_cast<coyopedal_fx_block_t>(t.block);
-        const auto* info = coyopedal_fx_param_info(block, t.index);
-        if (!info)
-            return;
-        const int next =
-            std::clamp(current(t) + steps * info->step, static_cast<int>(info->minimum),
-                       static_cast<int>(info->maximum));
-        (void)coyopedal_ui_control_set_param(t.block, t.index, next);
-    }
-    pedalboard_panel_knobs_activity();
-    changed();
-}
-
-// ---- Stomp switch (PCF8574 builds) ----
-constexpr const char* kStompNames[] = {"Bypass all", "Overdrive", "Delay",
-                                       "Chorus",     "Reverb",    "Gain boost"};
-constexpr unsigned kStompCount = sizeof kStompNames / sizeof kStompNames[0];
-constexpr const char* kStompNvsNamespace = "coyopedal";
-constexpr const char* kStompNvsKey = "stomp";
-std::atomic<unsigned> stomp_assignment{0};
-// Gain boost: +6 dB into the amp and +3 dB out of it while on, restored when
-// switched off.
-constexpr int kBoostGain = 60, kBoostVolume = 30;
-bool boosted{};
-
-void show_status(const char* text);
-void stomp_pressed() {
-    coyopedal_control_state_t state{};
-    coyopedal_ui_control_state(&state);
-    const auto toggle = [](coyopedal_fx_block_t block, const char* name) {
-        const bool on = !coyopedal_fx_enabled(block);
-        (void)coyopedal_ui_control_set_enabled(block, on);
-        ESP_LOGI(kTag, "stomp: %s %s", name, on ? "on" : "off");
-    };
-    switch (stomp_assignment.load()) {
-    case 0:
-        (void)coyopedal_ui_control_set_engaged(state.engaged == 0U);
-        break;
-    case 1:
-        toggle(COYOPEDAL_FX_OVERDRIVE, "overdrive");
-        break;
-    case 2:
-        toggle(COYOPEDAL_FX_DELAY, "delay");
-        break;
-    case 3:
-        toggle(COYOPEDAL_FX_MODULATION, "chorus");
-        break;
-    case 4:
-        toggle(COYOPEDAL_FX_REVERB, "reverb");
-        break;
-    default: {
-        const int sign = boosted ? -1 : 1;
-        boosted = !boosted;
-        (void)coyopedal_ui_control_set_param(kAmp, 1, state.amp[1] + sign * kBoostGain);
-        (void)coyopedal_ui_control_set_param(kAmp, 2, state.amp[2] + sign * kBoostVolume);
-        show_status(boosted ? "Boost on" : "Boost off");
-        break;
-    }
-    }
-    changed();
-}
-
-void show_status(const char* text) {
-    status = text;
-    status_until = xTaskGetTickCount() + pdMS_TO_TICKS(1500);
-    changed();
-}
-
-// panel_presets::save() writes NVS, and a flash write needs a task stack in
-// internal RAM; the polling task's stack is in PSRAM.
-SemaphoreHandle_t save_done{};
-bool save_ok{};
-void save_task(void*) {
-    save_ok = panel_presets::save();
-    xSemaphoreGive(save_done);
-    vTaskDelete(nullptr);
-}
-void save_preset() {
-    if (!save_done)
-        save_done = xSemaphoreCreateBinary();
-    if (!save_done ||
-        xTaskCreatePinnedToCore(save_task, "knob_save", 4096, nullptr, 4, nullptr, 0) != pdPASS) {
-        show_status("Save failed");
-        return;
-    }
-    xSemaphoreTake(save_done, portMAX_DELAY);
-    show_status(save_ok ? "Preset saved" : "Save failed");
-    ESP_LOGI(kTag, "right click: preset %s", save_ok ? "saved" : "not saved");
-}
-
 void poll_task(void*) {
-    bool was_down[2]{};
-    bool stomp_sample = false, stomp_down = false;
+    bool stomp_sample = false, stomp_state = false;
     bool combo = false; // this press involved both buttons; no clicks on release
     TickType_t both_since = 0;
     for (;;) {
         vTaskDelay(pdMS_TO_TICKS(kPollMs));
-        const bool down[2] = {hw_pressed(0), hw_pressed(1)};
-        if (down[0] && down[1]) {
+        const bool left = hw_pressed(0), right = hw_pressed(1);
+        if (left && right) {
             if (!combo) {
                 combo = true;
                 both_since = xTaskGetTickCount();
-                show_status("Hold to restart");
+                coyopedal_stage_message("Hold to restart", 6000);
             } else if (xTaskGetTickCount() - both_since >= pdMS_TO_TICKS(kComboRebootMs)) {
                 // Keep holding through the restart and the boot check lands
                 // in maintenance; let go and it comes back as the pedal.
                 ESP_LOGW(kTag, "both knobs held %u ms: restarting", kComboRebootMs);
-                show_status("Restarting");
+                coyopedal_stage_message("Restarting", 6000);
                 vTaskDelay(pdMS_TO_TICKS(100));
                 coyopedal_mode_button_wait_for_release();
                 esp_restart();
             }
-        }
-        for (unsigned side = 0; side < 2; ++side) {
-            const bool released = was_down[side] && !down[side];
-            was_down[side] = down[side];
-            if (!released || combo || !audio || coyopedal_remote_mode_busy())
-                continue;
-            if (side == 0) {
-                page.store((page.load() + 1) % kPageCount);
-                pedalboard_panel_knobs_activity();
-                changed();
-            } else {
-                save_preset();
-            }
-        }
-        if (combo && !down[0] && !down[1]) {
+        } else if (combo && !left && !right) {
             combo = false;
-            show_status("");
-        }
-        if (status[0] && xTaskGetTickCount() > status_until && !combo) {
-            status = "";
-            changed();
+            coyopedal_stage_message("", 0);
         }
         if (!audio || coyopedal_remote_mode_busy())
             continue;
+        coyopedal_stage_buttons(left, right, combo);
         // Two matching samples (15 ms apart) debounce the stomp switch.
         const bool stomp = hw_stomp();
-        if (stomp == stomp_sample && stomp != stomp_down) {
-            stomp_down = stomp;
-            if (stomp)
-                stomp_pressed();
-        }
+        if (stomp == stomp_sample && stomp != stomp_state)
+            stomp_state = stomp;
         stomp_sample = stomp;
-        const Page& p = kPages[page.load() % kPageCount];
+        coyopedal_stage_stomp(stomp_state);
         if (const int d = hw_turned(0))
-            nudge(p.left, d);
+            coyopedal_stage_turn(0, d);
         if (const int d = hw_turned(1))
-            nudge(p.right, d);
+            coyopedal_stage_turn(1, d);
+        coyopedal_stage_tick();
     }
 }
 } // namespace
@@ -497,14 +331,6 @@ bool coyopedal_encoders_probe_boot_combo(void) {
         ESP_LOGW(kTag, "no encoder hardware found on I2C");
         return false;
     }
-    // Runs on the boot task, whose stack is internal, so reading NVS is safe.
-    nvs_handle_t handle{};
-    if (nvs_open(kStompNvsNamespace, NVS_READONLY, &handle) == ESP_OK) {
-        std::uint8_t value = 0;
-        if (nvs_get_u8(handle, kStompNvsKey, &value) == ESP_OK && value < kStompCount)
-            stomp_assignment.store(value);
-        nvs_close(handle);
-    }
     const bool both = hw_pressed(0) && hw_pressed(1);
     if (both)
         ESP_LOGI(kTag, "both knobs held at boot: maintenance requested");
@@ -513,6 +339,7 @@ bool coyopedal_encoders_probe_boot_combo(void) {
 
 void coyopedal_encoders_start(bool audio_mode) {
     audio = audio_mode;
+    coyopedal_stage_start(audio_mode);
     if (!any_present.load())
         return;
     hw_start();
@@ -524,72 +351,8 @@ void coyopedal_encoders_start(bool audio_mode) {
 bool coyopedal_encoders_present(void) {
     return any_present.load();
 }
-unsigned coyopedal_encoders_revision(void) {
-    return revision.load(std::memory_order_relaxed);
-}
-const char* coyopedal_encoders_block(unsigned side) {
-    const Page& p = kPages[page.load() % kPageCount];
-    return side ? p.right.block_name : p.left.block_name;
-}
-const char* coyopedal_encoders_name(unsigned side) {
-    const Page& p = kPages[page.load() % kPageCount];
-    return side ? p.right.name : p.left.name;
-}
-void coyopedal_encoders_value(unsigned side, char* out, unsigned capacity) {
-    const Page& p = kPages[page.load() % kPageCount];
-    const Target& t = side ? p.right : p.left;
-    const int value = current(t);
-    if (t.block == kAmp) {
-        std::snprintf(out, capacity, "%+.1f dB", value / 10.0);
-        return;
-    }
-    const auto* info = coyopedal_fx_param_info(static_cast<coyopedal_fx_block_t>(t.block), t.index);
-    switch (info ? info->unit : COYOPEDAL_FX_UNIT_PERCENT) {
-    case COYOPEDAL_FX_UNIT_DECIBEL_TENTHS:
-        std::snprintf(out, capacity, "%.1f dB", value / 10.0);
-        break;
-    case COYOPEDAL_FX_UNIT_MILLISECONDS:
-        std::snprintf(out, capacity, "%d ms", value);
-        break;
-    case COYOPEDAL_FX_UNIT_HERTZ:
-        std::snprintf(out, capacity, "%d Hz", value);
-        break;
-    case COYOPEDAL_FX_UNIT_HERTZ_TENTHS:
-        std::snprintf(out, capacity, "%.1f Hz", value / 10.0);
-        break;
-    default:
-        std::snprintf(out, capacity, "%d%%", value);
-        break;
-    }
-    if (t.block != kAmp && !coyopedal_fx_enabled(static_cast<coyopedal_fx_block_t>(t.block)))
-        std::strncat(out, " (off)", capacity - std::strlen(out) - 1);
-}
-void coyopedal_encoders_page_title(char* out, unsigned capacity) {
-    std::snprintf(out, capacity, "%u / %u", page.load() % kPageCount + 1, kPageCount);
-}
-const char* coyopedal_encoders_status(void) {
-    return status;
-}
 bool coyopedal_stomp_present(void) {
     return COYOPEDAL_ENCODER_PCF8574 && any_present.load();
-}
-const char* coyopedal_stomp_assignment_name(void) {
-    return kStompNames[stomp_assignment.load() % kStompCount];
-}
-void coyopedal_stomp_next_assignment(void) {
-    if (boosted) {
-        // Leave the amp as it was before the boost when moving off it.
-        stomp_pressed();
-    }
-    const unsigned next = (stomp_assignment.load() + 1) % kStompCount;
-    stomp_assignment.store(next);
-    nvs_handle_t handle{};
-    if (nvs_open(kStompNvsNamespace, NVS_READWRITE, &handle) == ESP_OK) {
-        if (nvs_set_u8(handle, kStompNvsKey, static_cast<std::uint8_t>(next)) == ESP_OK)
-            (void)nvs_commit(handle);
-        nvs_close(handle);
-    }
-    changed();
 }
 
 #else
@@ -601,32 +364,8 @@ void coyopedal_encoders_start(bool) {}
 bool coyopedal_encoders_present(void) {
     return false;
 }
-unsigned coyopedal_encoders_revision(void) {
-    return 0;
-}
-const char* coyopedal_encoders_block(unsigned) {
-    return "";
-}
-const char* coyopedal_encoders_name(unsigned) {
-    return "";
-}
-void coyopedal_encoders_value(unsigned, char* out, unsigned capacity) {
-    if (capacity)
-        out[0] = 0;
-}
-void coyopedal_encoders_page_title(char* out, unsigned capacity) {
-    if (capacity)
-        out[0] = 0;
-}
-const char* coyopedal_encoders_status(void) {
-    return "";
-}
 bool coyopedal_stomp_present(void) {
     return false;
 }
-const char* coyopedal_stomp_assignment_name(void) {
-    return "";
-}
-void coyopedal_stomp_next_assignment(void) {}
 
 #endif

@@ -106,38 +106,72 @@ Power the encoder boards' `+` from 3V3 too. If a knob turns the wrong way,
 swap its CLK and DT wires. Two Adafruit 4991 I2C encoder boards also work:
 build with `COYOPEDAL_ENCODER_PCF8574=0`.
 
-The stomp switch's job is set on the Setup screen (tap **Stomp: ...** to step
-through): bypass everything, overdrive, delay, chorus, reverb, or a gain boost
-(+6 dB gain and +3 dB volume, removed on the next press). The choice is kept
-across restarts.
+## Playing live
 
-With knobs fitted, the home screen is split in two. Each half shows the
-parameter the knob below it turns and its value.
+With knobs fitted, the screen is cut into three large zones, because the glass
+is only about 33 mm across:
 
-| Left click cycles | Left knob       | Right knob      |
-| ----------------- | --------------- | --------------- |
-| 1                 | Amp gain        | Amp volume      |
-| 2                 | Amp treble      | Amp bass        |
-| 3                 | Amp mid         | Amp presence    |
-| 4                 | Delay time      | Delay feedback  |
-| 5                 | Delay mix       | Reverb mix      |
-| 6                 | Reverb decay    | Reverb damping  |
-| 7                 | Overdrive drive | Overdrive level |
-| 8                 | Chorus rate     | Chorus depth    |
+- **Top band**: with a setlist on, the song number ("3 / 12"), the song and
+  its preset; otherwise the preset and its amp. An amber dot means unsaved
+  edits. **BYPASS** in red when the pedal is bypassed. Tap it for the song
+  list (or the preset list).
+- **Two halves**: the parameter each knob turns and its value. On an effect
+  page each half is a button: tap it to switch that effect on or off. Amp
+  pages are not buttons, so a stray tap can't bypass the amp.
+- **Status line**: the page ("Delay 1/2"), the stomp switch's job and the
+  battery. Tap it for the page picker. Messages ("Saved", "Loading amp...")
+  show here too.
 
-A fast spin takes bigger steps. **Right click** saves the current preset
-("Preset saved" shows briefly). An effect that is switched off in the preset
-shows "(off)" next to its value. Turning the knob still changes the value, but
-you won't hear it until the effect is switched on. **Pedal** goes to the
-signal-chain screen, and turning a knob there brings the split screen back.
-Presence is a broad band around 4.8 kHz after the tone stack. NAM captures
-have no controls of their own, so this, like bass, mid and treble, is
-CoyoPedal's EQ around the model. Presets keep it.
+| Control      | Turn            | Click                      | Hold                                                 |
+| ------------ | --------------- | -------------------------- | ---------------------------------------------------- |
+| Left knob    | left parameter  | page picker                | 0.6 s: back to Amp 1                                 |
+| Right knob   | right parameter | next song (or next preset) | 1 s: save the preset (a bar fills; let go to cancel) |
+| Stomp switch |                 | its job (below)            | 1 s: tuner; any press closes it                      |
+| Both knobs   |                 |                            | 5 s: restart                                         |
 
-Both buttons held at power-on opens the model portal (below). Both held for
-5 s while running restarts the pedal, discarding unsaved edits.
+A fast spin takes bigger steps. In the page picker and the lists either knob
+scrolls, a left click picks and a right click closes; you can also tap a row.
+The picker closes by itself after 4 s.
 
-## Managing NAM models over Wi-Fi
+Pages (the picker's last row is Setup):
+
+| Page     | Left knob | Right knob |
+| -------- | --------- | ---------- |
+| Amp 1    | Gain      | Volume     |
+| Amp 2    | Treble    | Bass       |
+| Amp 3    | Mid       | Presence   |
+| Amp 4    | Model     | Input      |
+| Drive 1  | Drive     | Tone       |
+| Drive 2  | Level     |            |
+| Delay 1  | Time      | Feedback   |
+| Delay 2  | Mix       |            |
+| Reverb 1 | Mix       | Decay      |
+| Reverb 2 | Damping   | Predelay   |
+| Chorus 1 | Rate      | Depth      |
+| Chorus 2 | Delay     | Mix        |
+| Comp 1   | Threshold | Ratio      |
+| Comp 2   | Attack    | Release    |
+| Comp 3   | Makeup    |            |
+| Gate     | Threshold | Release    |
+
+On Amp 4 the left knob scrolls through the amp captures; the one you stop on
+loads after the knob rests for 1 s. Presence is a broad band around 4.8 kHz
+after the tone stack. NAM captures have no controls of their own, so this,
+like bass, mid and treble, is CoyoPedal's EQ around the model. Presets keep it.
+
+**Setup** has four rows: the stomp switch's job (tap to step through: next
+song, bypass all, drive, delay, chorus, reverb, or boost, which adds +6 dB gain
+and +3 dB volume until pressed again), setlist on or off, reverb output (mono
+or stereo), and the Wi-Fi portal. Toggles such as bypass and effects switch on
+the press; next song switches on release, so a long press can be the tuner.
+
+Changing song loads its preset straight away. Only a song whose preset uses a
+different amp capture takes a moment ("Loading amp..."). Unsaved edits are
+dropped when the song changes, so save with a right-knob hold first.
+
+Both buttons held at power-on opens the portal (below).
+
+## Models, presets and the setlist over Wi-Fi
 
 1. Power on (or reset) with **both knob buttons held**. The pedal starts in
    maintenance and the screen shows a network name like `CoyoPedal-3A7F`.
@@ -152,8 +186,14 @@ Both buttons held at power-on opens the model portal (below). Both held for
    own slot. Standard A2-Full ("WaveNet standard") captures are supported;
    other architectures are rejected with a message. `.namb` files also work.
 4. Delete a model with **Delete**, then **Confirm**.
-5. Tap **Done, back to the pedal** (or hold BOOT again). The pedal restarts
-   into audio and the new models are in the library.
+5. **Presets** tab: tap a name to rename it, use the arrows to reorder, or
+   delete one. Changes save straight away.
+6. **Setlist** tab: add songs and pick each one's preset, or paste a list with
+   one `Song - Preset` per line. Reorder with the arrows, switch the setlist on
+   or off, then **Save setlist to the pedal**. Up to 60 songs; it is kept in
+   the flash `storage` partition, separate from the presets.
+7. Tap **Done, back to the pedal** (or hold BOOT again). The pedal restarts
+   into audio with the new models, presets and setlist.
 
 There are 9 user slots. The portal replaces the authenticated station-mode
 maintenance service only when no `remote_config.h` is provisioned; boards

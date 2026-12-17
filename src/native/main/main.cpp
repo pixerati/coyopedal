@@ -48,6 +48,7 @@ extern "C" bool coyopedal_nam_bank_arena_owns_ptr(const void* block);
 #include "runtime.h"
 #include "control.h"
 #include "encoders.h"
+#include "stage_ui.h"
 
 #if GEA_EMBEDDED_DISPLAY_FLUSH_POOL_BYTES > 0
 namespace gea::platform::esp32::display {
@@ -870,6 +871,9 @@ extern "C" void gea_app_native_boot(void) {
     // Both encoder buttons held at power-on is the player's way into
     // maintenance (and the model portal) on boards with knobs.
     const bool knob_combo = coyopedal_encoders_probe_boot_combo();
+    // The stomp job and the setlist come from NVS and flash, which wants this
+    // (internal) boot stack; the stage UI and the portal both read them.
+    coyopedal_stage_init();
     const bool audio_boot = nvs_result == ESP_OK && !maintenance_requested && !knob_combo &&
                             (audio_requested || !crashed);
     if (!audio_boot) {

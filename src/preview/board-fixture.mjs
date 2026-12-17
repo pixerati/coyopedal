@@ -255,12 +255,169 @@ export function createPanelPreviewStore(
     status = 'Saved'
     return true
   }
+  // The stage UI (screens 12, 13, 15) as src/native/ui/stage_ui.cpp keeps it,
+  // reduced to what the screens show. ?knobs turns it on; ?page=, ?list=,
+  // ?screen=, ?save=, ?veil, ?msg= and ?nosetlist pose it for screenshots.
+  const stagePages = [
+    ['Amp', 6, 1, 4, 'Gain', '+8.5 dB', 'Volume', '-3.0 dB'],
+    ['Amp', 6, 2, 4, 'Treble', '+1.0 dB', 'Bass', '-0.5 dB'],
+    ['Amp', 6, 3, 4, 'Mid', '+2.0 dB', 'Presence', '+1.5 dB'],
+    ['Amp', 6, 4, 4, 'Model', '', 'Input', '+0.0 dB'],
+    ['Drive', 2, 1, 2, 'Drive', '20.0 dB', 'Tone', '4000 Hz'],
+    ['Drive', 2, 2, 2, 'Level', '0.0 dB', '', ''],
+    ['Delay', 5, 1, 2, 'Time', '420 ms', 'Feedback', '35%'],
+    ['Delay', 5, 2, 2, 'Mix', '30%', '', ''],
+    ['Reverb', 3, 1, 2, 'Mix', '25%', 'Decay', '1800 ms'],
+    ['Reverb', 3, 2, 2, 'Damping', '50%', 'Predelay', '20 ms'],
+    ['Chorus', 4, 1, 2, 'Rate', '0.8 Hz', 'Depth', '40%'],
+    ['Chorus', 4, 2, 2, 'Delay', '16 ms', 'Mix', '45%'],
+    ['Comp', 1, 1, 3, 'Threshold', '-18.0 dB', 'Ratio', '4.0:1'],
+    ['Comp', 1, 2, 3, 'Attack', '10 ms', 'Release', '150 ms'],
+    ['Comp', 1, 3, 3, 'Makeup', '0.0 dB', '', ''],
+    ['Gate', 0, 1, 1, 'Threshold', '-60.0 dB', 'Release', '120 ms'],
+  ]
+  const setlist = [
+    ['Creep', 'Clean Strum'],
+    ['Wonderwall', 'Clean Strum'],
+    ['Black Hole Sun', 'Heavy Rhythm'],
+    ['Zombie', 'Lead Crunch'],
+    ['Everlong', 'Heavy Rhythm'],
+  ]
+  const stompJobs = ['Next song', 'Bypass all', 'Drive', 'Delay', 'Chorus', 'Reverb', 'Boost']
+  const stage = {
+    page: 0,
+    kind: 0,
+    cursor: 0,
+    song: 1,
+    setlist: true,
+    save: 0,
+    veil: false,
+    msg: '',
+  }
+  const query = () => new URLSearchParams(globalThis.location?.search || '')
+  function stageSongs() {
+    return stage.setlist ? setlist.length : 0
+  }
+  function stageListLength() {
+    return stage.kind === 0
+      ? stagePages.length + 1
+      : stage.kind === 1
+        ? stageSongs()
+        : presets.length + 1
+  }
+  function stageTop() {
+    return Math.max(0, Math.min(stage.cursor - 1, stageListLength() - 3))
+  }
+  function stageOpen(kind) {
+    stage.kind = kind
+    stage.cursor = kind === 0 ? stage.page : kind === 1 ? stage.song : state[17]
+    state[4] = 13
+  }
+  function stageGet(k) {
+    const p = stagePages[stage.page]
+    if (k === 200) return +(p[1] !== 6)
+    if (k === 201) return p[1] !== 6 ? state[20 + p[1]] || 0 : 0
+    if (k === 202) return p[1]
+    if (k === 205) return stage.save
+    if (k === 206) return +stage.veil
+    if (k === 207) return Math.min(3, stageListLength())
+    if (k === 208) return stage.cursor - stageTop()
+    if (k === 209) return stage.kind
+    if (k === 210) return +(stageSongs() > 0)
+    if (k === 211) return -1
+    if (k === 212) return +!!p[6]
+    if (k === 213) return +(stageListLength() > 3)
+    return 0
+  }
+  function stageLabel(k, i) {
+    const p = stagePages[stage.page]
+    const songs = stageSongs()
+    const song = setlist[stage.song]
+    if (k === 34) return songs ? `${stage.song + 1} / ${songs}` : ''
+    if (k === 35) return songs ? song[0] : presets[state[17]].name
+    if (k === 36) return songs ? song[1] : captures[state[12]]
+    if (k === 37) return p[0]
+    if (k === 38) return p[4]
+    if (k === 39) return p[4] === 'Model' ? captures[state[12]] : p[5]
+    if (k === 40) return p[6] ? p[0] : ''
+    if (k === 41) return p[6]
+    if (k === 42) return p[7]
+    if (k === 43) return `${p[0]} ${p[2]}/${p[3]}`
+    if (k === 44) return `Stomp: ${stompJobs[state[95] || 0]}  82%`
+    if (k === 45) return stage.msg || (state[10] ? '' : 'Bypassed')
+    if (k === 46) return ['Go to page', 'Setlist', 'Presets'][stage.kind]
+    if (k === 47 || k === 48) {
+      const row = stageTop() + i
+      const title = k === 47
+      if (stage.kind === 0) {
+        if (row === stagePages.length) return title ? 'Setup' : 'Stomp, setlist, Wi-Fi'
+        const q = stagePages[row]
+        return title ? `${q[0]} ${q[2]}` : q[6] ? `${q[4]} / ${q[6]}` : q[4]
+      }
+      if (stage.kind === 1) return title ? `${row + 1}  ${setlist[row][0]}` : setlist[row][1]
+      if (row === presets.length) return title ? '+ New preset' : 'Save the current sound'
+      return title ? presets[row].name : captures[presets[row].model]
+    }
+    if (k === 49) {
+      const n = stageListLength() - (stage.kind === 2 ? 1 : 0)
+      return stage.kind === 0
+        ? `Turn, then click  ${stage.cursor + 1}/${stageListLength()}`
+        : `${Math.min(stage.cursor, n - 1) + 1}/${n}`
+    }
+    if (k === 50)
+      return [stompJobs[state[95] || 0], stage.setlist ? 'On' : 'Off', 'Stereo', 'Restart >'][i]
+    return ''
+  }
+  function stageAction(a, i, v) {
+    const p = stagePages[stage.page]
+    if (a === 21 && p[1] !== 6) state[20 + p[1]] = state[20 + p[1]] ? 0 : 1
+    if (a === 22) stageOpen(stageSongs() ? 1 : 2)
+    if (a === 23) stageOpen(0)
+    if (a === 24) {
+      const row = stageTop() + i
+      state[4] = 12
+      if (stage.kind === 0) {
+        if (row === stagePages.length) state[4] = 15
+        else stage.page = row
+      } else if (stage.kind === 1) {
+        stage.song = row
+        const preset = presets.findIndex((x) => x.name === setlist[row][1])
+        if (preset >= 0) load(preset)
+        state[4] = 12
+      } else if (row === presets.length) {
+        state[56] = 1
+        draft = ''
+        state[4] = 6
+      } else load(row)
+    }
+    if (a === 25) stage.cursor = Math.max(0, Math.min(stageListLength() - 1, stage.cursor + 3 * v))
+    if (a === 26) state[4] = 12
+    if (a === 27 && i === 0) state[95] = ((state[95] || 0) + 1) % stompJobs.length
+    if (a === 27 && i === 1) stage.setlist = !stage.setlist
+    state[15] = (state[15] || 0) + 1
+  }
   function reset() {
     for (const k of Object.keys(state)) delete state[k]
     Object.assign(state, { 8: captures.length, 10: 1, 13: 0, 14: 16, 54: 0, 55: 0 })
     error = ''
     status = ''
     load(0)
+    const q = query()
+    if (state[93]) {
+      stage.page = Number(q.get('page') || 0)
+      stage.setlist = !q.has('nosetlist')
+      stage.save = Number(q.get('save') || 0)
+      stage.veil = q.has('veil')
+      stage.msg = q.get('msg') || ''
+      if (q.has('bypass')) state[10] = 0
+      if (q.has('off')) state[20 + stagePages[stage.page][1]] = 0
+      else if (stagePages[stage.page][1] !== 6) state[20 + stagePages[stage.page][1]] = 1
+      if (q.has('edited')) params[2][0] += 1
+      if (q.has('list')) stageOpen(Number(q.get('list')))
+      if (q.has('cursor')) stage.cursor = Number(q.get('cursor'))
+      if (q.has('screen')) state[4] = Number(q.get('screen'))
+      if (q.has('tuner')) state[11] = 1
+    }
   }
   // Test fixtures supply the same metadata carried by an original .nam file.
   // No cabinet inference from model names or folders.
@@ -269,6 +426,7 @@ export function createPanelPreviewStore(
     return gear === 'amp_cab' || gear === 'amp_pedal_cab'
   }
   function get(k) {
+    if (k >= 200 && k < 220) return stageGet(k)
     if (k === 92) return +includesCabinet()
     if (k === 82) return +(cabinetEnabled && !includesCabinet())
     if (k === 83) return cabinetFiles.length
@@ -308,11 +466,9 @@ export function createPanelPreviewStore(
     return state[k] || 0
   }
   function label(k, i) {
+    if (k >= 34 && k <= 51) return stageLabel(k, i)
     if (k === 24) return 'Battery 82%'
-    if (k === 33)
-      return `Stomp: ${['Bypass all', 'Overdrive', 'Delay', 'Chorus', 'Reverb', 'Gain boost'][state[95] || 0]}`
-    if (k >= 25 && k <= 32)
-      return ['Amp', 'Gain', '+8.5 dB', 'Amp', 'Volume', '-3.0 dB', '1 / 8', ''][k - 25]
+    if (k === 33) return `Stomp: ${stompJobs[state[95] || 0]}`
     if (k === 22) return cabinetPath
     if (k === 23) {
       const row = cabinetPage * 4 + i
@@ -368,8 +524,12 @@ export function createPanelPreviewStore(
     status = ''
     if ((a === 17 || a === 18) && includesCabinet()) return
     if (a === 20) {
-      state[95] = ((state[95] || 0) + 1) % 6
+      state[95] = ((state[95] || 0) + 1) % stompJobs.length
       state[15] = (state[15] || 0) + 1
+      return
+    }
+    if (a >= 21 && a <= 27) {
+      stageAction(a, i, v)
       return
     }
     if (a === 17) {

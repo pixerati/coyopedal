@@ -438,6 +438,61 @@ bool erase(unsigned index) {
     return true;
 }
 
+const char* profile(unsigned index) {
+    return store_ && index < store_->count ? store_->presets[index].sound.profile : "";
+}
+int find(const char* wanted) {
+    for (unsigned i = 0; wanted && store_ && i < store_->count; i++)
+        if (!std::strcmp(store_->presets[i].name, wanted))
+            return static_cast<int>(i);
+    return -1;
+}
+bool move(unsigned from, unsigned to) {
+    clear();
+    if (from >= count() || to >= count())
+        return fail("Preset not found");
+    if (from == to)
+        return true;
+    auto* next = copy();
+    if (!next)
+        return false;
+    const Preset moving = next->presets[from];
+    if (from < to)
+        for (unsigned i = from; i < to; i++)
+            next->presets[i] = next->presets[i + 1];
+    else
+        for (unsigned i = from; i > to; i--)
+            next->presets[i] = next->presets[i - 1];
+    next->presets[to] = moving;
+    if (!store(next))
+        return false;
+    if (current == from)
+        current = to;
+    else if (from < current && to >= current)
+        --current;
+    else if (from > current && to <= current)
+        ++current;
+    return remember_active();
+}
+bool erase_stored(unsigned index) {
+    clear();
+    if (count() <= 1)
+        return fail("Keep at least one preset");
+    if (index >= count())
+        return fail("Preset not found");
+    auto* next = copy();
+    if (!next)
+        return false;
+    for (unsigned i = index + 1; i < next->count; i++)
+        next->presets[i - 1] = next->presets[i];
+    next->presets[--next->count] = {};
+    if (!store(next))
+        return false;
+    if (current > index || current >= count())
+        --current;
+    return remember_active();
+}
+
 size_t json_capacity() {
     return COYOPEDAL_PRESET_JSON_MAX;
 }

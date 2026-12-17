@@ -16,6 +16,12 @@
 #include "model_portal_page.h"
 #include "remote_service.h"
 #include "nam_json.h"
+#include "factory_presets.h"
+#include "flash_storage.h"
+#include "internal_call.h"
+#include "model_catalog.h"
+#include "panel_presets.hpp"
+#include "setlist.h"
 
 #include "connectivity/wifi_task_stack.h"
 #include "esp_event.h"
@@ -32,6 +38,7 @@
 #include "lwip/sockets.h"
 
 #include <cctype>
+#include <cstdlib>
 #include <cstdio>
 #include <cstring>
 #include <memory>
@@ -217,6 +224,194 @@ esp_err_t delete_handler(httpd_req_t* r) {
     return httpd_resp_sendstr(r, "{\"deleted\":true}");
 }
 
+// ---- Presets and setlist ----
+//
+// A maintenance boot brings up neither the audio engine nor the panel, so the
+// preset list and the amp catalogue are read here the first time the page asks.
+// Every call into panel_presets and the setlist runs on an internal-stack task
+// (internal_call.h): they write NVS and flash, and this task's stack is PSRAM.
+bool g_presets_ready{};
+void presets_init_task(void*) {
+    if (coyopedal_flash_store_init()) {
+        (void)coyopedal_models_init();
+        (void)coyopedal_presets_init();
+    }
+    panel_presets::init();
+    g_presets_ready = panel_presets::count() > 0;
+}
+bool presets_ready() {
+    if (!g_presets_ready)
+        (void)coyopedal_run_internal(presets_init_task, nullptr, 6144);
+    return g_presets_ready;
+}
+const char* amp_name(const char* profile) {
+    for (unsigned i = 0; i < coyopedal_model_count; ++i)
+        if (!std::strcmp(coyopedal_models[i].id, profile))
+            return coyopedal_models[i].name;
+    return profile;
+}
+
+// Small bodies only (a name, a setlist): read whole, NUL-terminated.
+Buffer read_body(httpd_req_t* r, std::size_t limit, std::size_t& length) {
+    length = r->content_len;
+    if (length > limit)
+        return nullptr;
+    Buffer body(static_cast<std::uint8_t*>(
+        heap_caps_malloc(length + 1U, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
+    if (!body)
+        return nullptr;
+    for (std::size_t at = 0; at < length;) {
+        const int got = httpd_req_recv(r, reinterpret_cast<char*>(body.get() + at), length - at);
+        if (got == HTTPD_SOCK_ERR_TIMEOUT)
+            continue;
+        if (got <= 0)
+            return nullptr;
+        at += static_cast<std::size_t>(got);
+    }
+    body.get()[length] = 0;
+    return body;
+}
+
+esp_err_t send_json(httpd_req_t* r, const char* body, std::size_t length) {
+    httpd_resp_set_type(r, "application/json");
+    httpd_resp_set_hdr(r, "Cache-Control", "no-store");
+    return httpd_resp_send(r, body, length);
+}
+
+esp_err_t presets_list_handler(httpd_req_t* r) {
+    if (!presets_ready())
+        return send_error(
+            r, 503, panel_presets::error()[0] ? panel_presets::error() : "Presets unavailable.");
+    constexpr std::size_t kSize = 6144;
+    auto body = std::make_unique<char[]>(kSize);
+    char* at = body.get();
+    const char* end = body.get() + kSize;
+    at += std::snprintf(at, end - at, "{\"active\":%u,\"presets\":[", panel_presets::active());
+    for (unsigned i = 0; i < panel_presets::count() && at < end - 160; ++i) {
+        at += std::snprintf(at, end - at, "%s{\"name\":", i ? "," : "");
+        json_string(at, end, panel_presets::name(i));
+        at += std::snprintf(at, end - at, ",\"amp\":");
+        json_string(at, end, amp_name(panel_presets::profile(i)));
+        at += std::snprintf(at, end - at, "}");
+    }
+    at += std::snprintf(at, end - at, "]}");
+    return send_json(r, body.get(), at - body.get());
+}
+
+struct PresetEdit {
+    char op[8];
+    unsigned index, to;
+    char name[24];
+    bool ok;
+    char error[64];
+};
+void preset_edit_task(void* p) {
+    auto* edit = static_cast<PresetEdit*>(p);
+    if (!std::strcmp(edit->op, "rename"))
+        edit->ok = panel_presets::rename(edit->index, edit->name);
+    else if (!std::strcmp(edit->op, "delete"))
+        edit->ok = panel_presets::erase_stored(edit->index);
+    else if (!std::strcmp(edit->op, "move"))
+        edit->ok = panel_presets::move(edit->index, edit->to);
+    std::snprintf(edit->error, sizeof edit->error, "%s", panel_presets::error());
+}
+
+// POST /api/presets?op=rename|delete|move&i=N[&to=M]; a rename's new name is
+// the body (query strings are not decoded here).
+esp_err_t presets_edit_handler(httpd_req_t* r) {
+    if (!presets_ready())
+        return send_error(r, 503, "Presets unavailable.");
+    char query[64]{}, value[8]{};
+    PresetEdit edit{};
+    if (httpd_req_get_url_query_str(r, query, sizeof query) != ESP_OK ||
+        httpd_query_key_value(query, "op", edit.op, sizeof edit.op) != ESP_OK ||
+        httpd_query_key_value(query, "i", value, sizeof value) != ESP_OK)
+        return send_error(r, 400, "Missing op or index.");
+    edit.index = static_cast<unsigned>(std::atoi(value));
+    if (httpd_query_key_value(query, "to", value, sizeof value) == ESP_OK)
+        edit.to = static_cast<unsigned>(std::atoi(value));
+    if (!std::strcmp(edit.op, "rename")) {
+        std::size_t length = 0;
+        Buffer body = read_body(r, 64, length);
+        if (!body)
+            return send_error(r, 400, "Name too long.");
+        std::snprintf(edit.name, sizeof edit.name, "%s", reinterpret_cast<char*>(body.get()));
+    }
+    if (!coyopedal_run_internal(preset_edit_task, &edit, 6144))
+        return send_error(r, 503, "The pedal is busy; try again.");
+    if (!edit.ok)
+        return send_error(r, 422, edit.error[0] ? edit.error : "That change was refused.");
+    return presets_list_handler(r);
+}
+
+esp_err_t setlist_get_handler(httpd_req_t* r) {
+    constexpr std::size_t kSize = 6144;
+    auto body = std::make_unique<char[]>(kSize);
+    char* at = body.get();
+    const char* end = body.get() + kSize;
+    at += std::snprintf(at, end - at, "{\"on\":%s,\"max\":%u,\"songs\":[",
+                        coyopedal_setlist_flag() ? "true" : "false", COYOPEDAL_SETLIST_MAX);
+    for (unsigned i = 0; i < coyopedal_setlist_count() && at < end - 120; ++i) {
+        const auto* e = coyopedal_setlist_entry(i);
+        at += std::snprintf(at, end - at, "%s{\"song\":", i ? "," : "");
+        json_string(at, end, e->song);
+        at += std::snprintf(at, end - at, ",\"preset\":");
+        json_string(at, end, e->preset);
+        at += std::snprintf(at, end - at, "}");
+    }
+    at += std::snprintf(at, end - at, "]}");
+    return send_json(r, body.get(), at - body.get());
+}
+
+struct SetlistWrite {
+    coyopedal_setlist_entry_t* entries;
+    unsigned count;
+    bool on, ok;
+};
+void setlist_write_task(void* p) {
+    auto* w = static_cast<SetlistWrite*>(p);
+    w->ok = coyopedal_setlist_store(w->entries, w->count, w->on);
+}
+
+// POST /api/setlist: "1" or "0" on the first line, then one "song<TAB>preset"
+// per line.
+esp_err_t setlist_put_handler(httpd_req_t* r) {
+    std::size_t length = 0;
+    Buffer body = read_body(r, 8192, length);
+    if (!body)
+        return send_error(r, 413, "That setlist is too long.");
+    auto entries = std::make_unique<coyopedal_setlist_entry_t[]>(COYOPEDAL_SETLIST_MAX);
+    SetlistWrite w{entries.get(), 0, true, false};
+    char* text = reinterpret_cast<char*>(body.get());
+    bool first = true;
+    for (char* line = text; line && *line;) {
+        char* next = std::strchr(line, '\n');
+        if (next)
+            *next++ = 0;
+        const std::size_t n = std::strlen(line);
+        if (n && line[n - 1] == '\r')
+            line[n - 1] = 0;
+        if (first) {
+            w.on = line[0] == '1';
+            first = false;
+        } else if (line[0]) {
+            if (w.count >= COYOPEDAL_SETLIST_MAX)
+                return send_error(r, 413, "A setlist holds 60 songs.");
+            char* tab = std::strchr(line, '\t');
+            if (tab)
+                *tab++ = 0;
+            auto& e = entries[w.count++];
+            e = {};
+            std::snprintf(e.song, sizeof e.song, "%s", line);
+            std::snprintf(e.preset, sizeof e.preset, "%s", tab ? tab : "");
+        }
+        line = next;
+    }
+    if (!coyopedal_run_internal(setlist_write_task, &w, 4096) || !w.ok)
+        return send_error(r, 500, "The setlist could not be saved.");
+    return setlist_get_handler(r);
+}
+
 esp_err_t pedal_handler(httpd_req_t* r) {
     httpd_resp_set_status(r, "202 Accepted");
     const esp_err_t sent = httpd_resp_sendstr(r, "{\"restarting\":true}");
@@ -319,7 +514,7 @@ bool start_server() {
     // Like the remote service: a PSRAM stack, and every flash write goes
     // through an internal-stack worker in model_import.cpp.
     config.task_caps = MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT;
-    config.max_uri_handlers = 8;
+    config.max_uri_handlers = 12;
     config.lru_purge_enable = true;
     config.recv_wait_timeout = 15;
     config.send_wait_timeout = 15;
@@ -331,6 +526,10 @@ bool start_server() {
         {"/api/models", HTTP_POST, upload_handler, nullptr},
         {"/api/models", HTTP_DELETE, delete_handler, nullptr},
         {"/api/pedal", HTTP_POST, pedal_handler, nullptr},
+        {"/api/presets", HTTP_GET, presets_list_handler, nullptr},
+        {"/api/presets", HTTP_POST, presets_edit_handler, nullptr},
+        {"/api/setlist", HTTP_GET, setlist_get_handler, nullptr},
+        {"/api/setlist", HTTP_POST, setlist_put_handler, nullptr},
     };
     for (const auto& route : routes)
         if (httpd_register_uri_handler(g_portal, &route) != ESP_OK)

@@ -63,7 +63,7 @@ export class MaintenanceConfirmation extends Component {
         <button class="wide second" onClick={() => store.enterMaintenance(false)}>
           Discard and enter
         </button>
-        <button class="wide third" onClick={() => store.show(8)}>
+        <button class="wide third" onClick={() => store.show(store.knobs ? 15 : 8)}>
           Cancel
         </button>
       </div>
