@@ -1,6 +1,7 @@
 #include "remote_service.h"
 #include "model_import.h"
 #include "cabinet_files.h"
+#include "model_portal.h"
 
 #if __has_include("remote_config.h")
 #include "remote_config.h"
@@ -2742,7 +2743,11 @@ bool coyopedal_remote_start() {
     if (g_wifi_initialized)
         return g_server != nullptr;
     validate_running_ota();
-#if !COYOPEDAL_REMOTE_ENABLED
+#if !COYOPEDAL_REMOTE_ENABLED && COYOPEDAL_MODEL_PORTAL
+    // No station credentials: serve the model manager from the pedal's own
+    // access point instead (services/model_portal.cpp).
+    return coyopedal_model_portal_start();
+#elif !COYOPEDAL_REMOTE_ENABLED
     ESP_LOGW(kTag, "remote_config.h missing; run tools/configure_remote.py before building");
     return false;
 #else

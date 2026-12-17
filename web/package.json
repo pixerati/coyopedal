@@ -20,6 +20,7 @@
       "board_platform.cpp",
       "pedal_audio.cpp",
       "sd_models_web.cpp",
+      "stage_web.cpp",
       "../src/native/ui/board_bridge.cpp",
       "../src/native/ui/controls.c",
       "../src/native/storage/model_catalog.c",

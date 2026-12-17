@@ -35,6 +35,11 @@ bool mount() {
     if (attempted)
         return card != nullptr;
     attempted = true;
+#if defined(COYOPEDAL_BOARD_HAS_SD_CARD) && !COYOPEDAL_BOARD_HAS_SD_CARD
+    // No slot on this board. The fallback pins below (GPIO1-3) belong to other
+    // peripherals on such boards, so do not probe them.
+    return false;
+#endif
     sdmmc_host_t host = SDMMC_HOST_DEFAULT();
     host.max_freq_khz = SDMMC_FREQ_DEFAULT;
     sdmmc_slot_config_t slot = SDMMC_SLOT_CONFIG_DEFAULT();

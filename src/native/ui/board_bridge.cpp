@@ -22,6 +22,9 @@
 
 #include "controls.h"
 #include "internal_speaker.h"
+#include "power.h"
+#include "encoders.h"
+#include "stage_ui.h"
 #include "ui/tree_inspection.h"
 
 // The engine's live device pixel ratio (engine/ui/style.cpp). Declared rather
@@ -306,6 +309,13 @@ std::string browse_folder_name() {
 coyopedal_fx_block_t block(int slot) {
     return static_cast<coyopedal_fx_block_t>(std::clamp(slot, 0, COYOPEDAL_FX_BLOCK_COUNT - 1));
 }
+// Screens 12, 13 and 15 are the stage UI (stage_ui.h): Play, the lists and
+// stage Setup. On a board with knobs, Play is home.
+constexpr int kKnobScreen = 12;
+constexpr int kLastScreen = 15;
+int home_screen() {
+    return coyopedal_stage_present() ? kKnobScreen : 0;
+}
 void frame() {
     if (!ready)
         return;
@@ -326,6 +336,8 @@ double pbGet(double key) {
     const int k = static_cast<int>(key);
     if (k >= 54 && k <= 58)
         return preset_fields[k - 54];
+    if (k >= 200 && k < 220)
+        return coyopedal_stage_get(k);
     if (k >= 100 && k < 196) {
         const int slot = (k - 100) / 16, param = (k - 100) % 16;
         const auto b = block(slot);
@@ -362,8 +374,15 @@ double pbGet(double key) {
     case 13:
         return frame_time / 1000.0;
     case 15:
+        // The panel reads this every frame on the UI task, which is where the
+        // knobs' queued preset loads and saves run (stage_ui.h).
+        coyopedal_stage_run_jobs();
         return coyopedal_ui_revision() + network_revision.load(std::memory_order_relaxed) +
-               browse_revision + internal_speaker_revision();
+               browse_revision + internal_speaker_revision() + coyopedal_stage_revision();
+    case 93:
+        return coyopedal_stage_present();
+    case 94:
+        return coyopedal_stomp_present();
     case 16:
         return !coyopedal_pedal_dsp_bypassed();
     case 17:
@@ -456,7 +475,7 @@ void pbSet(double key, double value) {
         pointer_y = value / pixel_ratio();
         break;
     case 4:
-        screen = std::clamp(static_cast<int>(value), 0, 10);
+        screen = std::clamp(static_cast<int>(value), 0, kLastScreen);
         break;
     case 5:
         selected = std::clamp(static_cast<int>(value), 0, 5);
@@ -469,6 +488,27 @@ void pbSet(double key, double value) {
 std::string pbLabel(double kind, double index) {
     if (static_cast<int>(kind) == 21)
         return internal_speaker_status();
+    if (static_cast<int>(kind) >= 34 && static_cast<int>(kind) <= 51) {
+        char text[64]{};
+        coyopedal_stage_label(static_cast<int>(kind), static_cast<unsigned>(index), text,
+                              sizeof text);
+        return text;
+    }
+    if (static_cast<int>(kind) == 33) {
+        char text[40];
+        std::snprintf(text, sizeof text, "Stomp: %s", coyopedal_stage_stomp_name());
+        return text;
+    }
+    if (static_cast<int>(kind) == 24) {
+        // A board gauge (AXP2101) or a divider estimate (LCD 1.69); empty on
+        // boards that report no battery.
+        const int percent = gea::platform::power::Power::batteryPercent();
+        if (percent < 0)
+            return "";
+        char text[24];
+        std::snprintf(text, sizeof text, "Battery %d%%", percent);
+        return text;
+    }
     const unsigned i = static_cast<unsigned>(index);
     switch (static_cast<int>(kind)) {
     case 22: {
@@ -665,7 +705,7 @@ void pbAction(double action, double index, double value) {
     case 0:
         ok = coyopedal_ui_control_set_model(index);
         if (ok)
-            screen = 0;
+            screen = home_screen();
         break;
     case 1:
         ok = coyopedal_ui_control_set_enabled(b, !coyopedal_fx_enabled(b));
@@ -685,6 +725,18 @@ void pbAction(double action, double index, double value) {
     case 3:
         ok = coyopedal_ui_control_set_engaged(coyopedal_pedal_dsp_pedal_bypassed());
         break;
+    case 20:
+        coyopedal_stage_next_stomp();
+        break;
+    case 21:
+    case 22:
+    case 23:
+    case 24:
+    case 25:
+    case 26:
+    case 27:
+        coyopedal_stage_action(static_cast<int>(action), static_cast<int>(index), value);
+        break;
     case 4:
         ok = coyopedal_ui_control_set_tuner(!coyopedal_pedal_dsp_tuner_active());
         break;
@@ -692,7 +744,8 @@ void pbAction(double action, double index, double value) {
     case 8:
         ok = panel_presets::load(action == 5 ? 0 : static_cast<unsigned>(index));
         if (ok) {
-            screen = 0;
+            screen = home_screen();
+            coyopedal_stage_preset_changed();
         }
         break;
     case 9:
@@ -705,7 +758,8 @@ void pbAction(double action, double index, double value) {
         if (ok)
             ok = panel_presets::load(index);
         if (ok) {
-            screen = 0;
+            screen = home_screen();
+            coyopedal_stage_preset_changed();
         }
         break;
     case 13:
@@ -754,7 +808,7 @@ void pbAction(double action, double index, double value) {
         } else {
             ok = coyopedal_ui_control_set_model(row->model);
             if (ok)
-                screen = 0;
+                screen = home_screen();
         }
         break;
     }
@@ -762,7 +816,7 @@ void pbAction(double action, double index, double value) {
         // Up one level, and out to the home screen from the top -- the same
         // gesture the header's back button has on every other screen.
         if (browse_prefix.empty())
-            screen = 0;
+            screen = home_screen();
         else
             browse_ascend();
         break;
@@ -828,8 +882,24 @@ extern "C" void coyopedal_ui_touch() {
     frame();
 }
 
+// The stage UI moves between its own screens from the encoder task.
+int pedalboard_panel_screen() {
+    return screen;
+}
+void pedalboard_panel_show(int next) {
+    screen = std::clamp(next, 0, kLastScreen);
+}
+// "+ New preset" in the stage preset list: the name keyboard, in create mode.
+void pedalboard_panel_begin_new_preset() {
+    preset_fields[56 - 54] = 1;
+    preset_draft.clear();
+    preset_fields[55 - 54] = 1;
+    screen = 6;
+}
+
 extern "C" bool coyopedal_ui_init() {
     coyopedal_controls_init();
+    screen = home_screen();
     {
         panel_presets::init();
         if (panel_presets::count())
@@ -847,6 +917,9 @@ extern "C" const char* coyopedal_ui_screen_name() {
            : screen == 2                      ? "editor"
            : screen == 3                      ? "presets"
            : screen == 6                      ? "keyboard"
+           : screen == kKnobScreen            ? "play"
+           : screen == 13                     ? "list"
+           : screen == 15                     ? "stage-setup"
            : screen == 7                      ? "confirm"
            : screen == 9                      ? "maintenance"
            : screen == 8                      ? "setup"
@@ -885,7 +958,8 @@ void pbPresetName(double action, const std::string& text) {
         const bool ok = create ? panel_presets::add(name.c_str())
                                : panel_presets::rename(pbGet(54), name.c_str());
         if (ok) {
-            screen = create ? 0 : 3;
+            screen = create ? home_screen() : 3;
+            coyopedal_stage_preset_changed();
             preset_status = create ? "" : "Renamed";
             pbSet(56, 0);
         } else

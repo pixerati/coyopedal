@@ -24,6 +24,7 @@ static struct {
     int screen;
     coyopedal_ui_usb_t usb;
     int16_t amp_value[AMP_COUNT];
+    int16_t presence; // tenths of a dB, -120..120
 } ui;
 
 static const amp_param_t amp_params[AMP_COUNT] = {
@@ -68,6 +69,9 @@ static bool load_preset(void) {
         ui.amp_value[i] = gains[i];
     }
     ui.amp_on = ok;
+    // Factory presets predate presence; start them flat.
+    ui.presence = 0;
+    coyopedal_pedal_dsp_set_presence(0.0F);
     // Every preset sets every block, engaged or not, so a bypassed block is
     // still present: presence does not follow the enable flag.
     for (uint8_t block = 0; block < COYOPEDAL_FX_BLOCK_COUNT; ++block) {
@@ -127,6 +131,7 @@ uint32_t coyopedal_ui_revision(void) {
     mix(&hash, flags, sizeof flags);
     mix(&hash, &ui.preset, sizeof ui.preset);
     mix(&hash, ui.amp_value, sizeof ui.amp_value);
+    mix(&hash, &ui.presence, sizeof ui.presence);
     mix(&hash, ui.fx_present, sizeof ui.fx_present);
 
     const unsigned model = coyopedal_active_model();
@@ -148,6 +153,10 @@ uint32_t coyopedal_ui_revision(void) {
         }
     }
     return hash;
+}
+
+int16_t coyopedal_ui_control_presence(void) {
+    return ui.presence;
 }
 
 void coyopedal_ui_control_state(coyopedal_control_state_t* const out) {
@@ -203,6 +212,11 @@ void coyopedal_ui_control_state(coyopedal_control_state_t* const out) {
 }
 
 bool coyopedal_ui_control_set_param(const uint8_t block, const uint8_t index, const int16_t value) {
+    if (block == COYOPEDAL_CONTROL_AMP_BLOCK && index == COYOPEDAL_CONTROL_AMP_PRESENCE) {
+        ui.presence = value < -120 ? -120 : value > 120 ? 120 : value;
+        coyopedal_pedal_dsp_set_presence((float)ui.presence * 0.1F);
+        return true;
+    }
     if (block == COYOPEDAL_CONTROL_AMP_BLOCK) {
         if (index >= AMP_COUNT) {
             return false;

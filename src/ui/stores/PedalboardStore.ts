@@ -40,6 +40,41 @@ export class PedalboardStore extends Store {
   address = ''
   speakerEnabled = false
   speakerAvailable = false
+  battery = ''
+  // Boards with two knobs and a stomp switch run the stage UI (native
+  // src/native/ui/stage_ui.h): Play (12) is home, then the lists (13) and the
+  // stage Setup (15). Native owns all of its state; these are views of it.
+  knobs = false
+  stageCount = ''
+  stageTitle = ''
+  stageSubtitle = ''
+  leftBlock = ''
+  leftName = ''
+  leftValue = ''
+  rightBlock = ''
+  rightName = ''
+  rightValue = ''
+  statusLeft = ''
+  statusRight = ''
+  message = ''
+  effectPage = false
+  effectOn = false
+  blockColor = '#d3d1c4'
+  saveProgress = 0
+  veil = false
+  listTitle = ''
+  listRows = 0
+  listSelected = 0
+  listFooter = ''
+  listPaged = false
+  // Three rows, always three, padded: see browseTitles below for why a list
+  // the screen maps over never shrinks under it.
+  listTitles: string[] = ['', '', '']
+  listSubtitles: string[] = ['', '', '']
+  setupValues: string[] = ['', '', '', '']
+  setupCursor = -1
+  stompAvailable = false
+  stompLabel = ''
   speakerStatus = ''
   presets: string[] = []
   // One page of the amp browser, never the whole catalogue: the UI tree holds
@@ -142,6 +177,51 @@ export class PedalboardStore extends Store {
     this.speakerEnabled = board.get(80) !== 0
     this.speakerAvailable = board.get(81) !== 0
     this.speakerStatus = board.label(21, 0)
+    this.battery = board.label(24, 0)
+    this.knobs = board.get(93) !== 0
+    this.stompAvailable = board.get(94) !== 0
+    this.stompLabel = board.label(33, 0)
+    if (this.screen === 12) {
+      this.stageCount = board.label(34, 0)
+      this.stageTitle = board.label(35, 0)
+      this.stageSubtitle = board.label(36, 0)
+      this.leftBlock = board.label(37, 0)
+      this.leftName = board.label(38, 0)
+      this.leftValue = board.label(39, 0)
+      this.rightBlock = board.label(40, 0)
+      this.rightName = board.label(41, 0)
+      this.rightValue = board.label(42, 0)
+      this.statusLeft = board.label(43, 0)
+      this.statusRight = board.label(44, 0)
+      this.message = board.label(45, 0)
+      this.effectPage = board.get(200) !== 0
+      this.effectOn = board.get(201) !== 0
+      const block = board.get(202)
+      this.blockColor = block < 6 ? colors[block] : '#d3d1c4'
+      this.saveProgress = board.get(205)
+      this.veil = board.get(206) !== 0
+    }
+    if (this.screen === 13) {
+      this.listTitle = board.label(46, 0)
+      this.listFooter = board.label(49, 0)
+      this.listSelected = board.get(208)
+      this.listPaged = board.get(213) !== 0
+      const rows = board.get(207)
+      if (this.listRows !== rows) this.listRows = rows
+      for (let i = 0; i < 3; i++) {
+        const title = i < rows ? board.label(47, i) : ''
+        const subtitle = i < rows ? board.label(48, i) : ''
+        if (this.listTitles[i] !== title) this.listTitles[i] = title
+        if (this.listSubtitles[i] !== subtitle) this.listSubtitles[i] = subtitle
+      }
+    }
+    if (this.screen === 15) {
+      this.setupCursor = board.get(211)
+      for (let i = 0; i < 4; i++) {
+        const value = board.label(50, i)
+        if (this.setupValues[i] !== value) this.setupValues[i] = value
+      }
+    }
     // Every list below is written element by element, and only where the element
     // actually changed.
     //
@@ -311,20 +391,27 @@ export class PedalboardStore extends Store {
   }
   back() {
     if (this.tuner) this.command(4)
-    if (this.screen === 1) this.command(15)
+    if (this.screen === 13 || this.screen === 15) this.command(26)
+    else if (this.screen === 1) this.command(15)
     else if (this.screen === 9) this.command(13)
     else if (this.screen === 11) this.show(1)
     else
       this.show(
         this.screen === 6 || this.screen === 7 || this.screen === 8
-          ? 3
+          ? this.knobs
+            ? 12
+            : 3
           : this.screen === 10
-            ? 8
-            : 0,
+            ? this.knobs
+              ? 15
+              : 8
+            : this.knobs
+              ? 12
+              : 0,
       )
   }
   choosePreset(index: number) {
-    if (index === this.activePreset) this.show(0)
+    if (index === this.activePreset) this.show(this.knobs ? 12 : 0)
     else if (this.edited) {
       board.set(57, index)
       board.set(58, 0)

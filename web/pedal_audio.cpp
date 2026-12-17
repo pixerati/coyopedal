@@ -400,6 +400,10 @@ extern "C" void coyopedal_pedal_dsp_set_tone(const float bass_db, const float mi
     g_engine.set_tone(bass_db, mid_db, treble_db);
 }
 
+extern "C" void coyopedal_pedal_dsp_set_presence(const float presence_db) {
+    g_engine.set_presence(presence_db);
+}
+
 extern "C" bool coyopedal_pedal_dsp_load_namb(const std::uint8_t* const data,
                                               const std::size_t size, char* const error,
                                               const std::size_t error_capacity) {

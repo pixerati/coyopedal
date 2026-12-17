@@ -1,0 +1,14 @@
+{
+  "espressif/esp_websocket_client": {
+    "when": ["network"],
+    "dependency": {
+      "version": "^1.4"
+    }
+  },
+  "espressif/esp_peer": {
+    "when": ["network"],
+    "dependency": {
+      "version": "^1.4"
+    }
+  }
+}

@@ -1,0 +1,337 @@
+/* The stage UI: 280 x 240 panel pixels, about 254 x 218 logical. Zones:
+   top band 0-74, halves 76-178, status 180-218. */
+
+.pedalboard.stage-board {
+  border-radius: 18px;
+}
+
+.pedalboard .stage-top {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 74px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid #1f262b;
+  overflow: hidden;
+}
+
+.stage-count {
+  font-size: 11px;
+  color: #93a0aa;
+}
+
+.stage-title {
+  max-width: calc(100% - 36px);
+  font-size: 24px;
+  line-height: 28px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-title.bypass {
+  color: #ff6b5e;
+  letter-spacing: 3px;
+}
+
+.stage-subtitle {
+  max-width: calc(100% - 24px);
+  font-size: 13px;
+  color: #e3a04f;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-edited {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 9px;
+  height: 9px;
+  border-radius: 5px;
+  background: #e3a04f;
+}
+
+.pedalboard .stage-half {
+  position: absolute;
+  top: 76px;
+  width: 50%;
+  height: 102px;
+  overflow: hidden;
+}
+
+.stage-half.left {
+  left: 0;
+}
+
+.stage-half.right {
+  left: 50%;
+}
+
+.pedalboard .stage-half.tap {
+  top: 79px;
+  width: calc(50% - 6px);
+  height: 96px;
+  border-radius: 12px;
+  background: #0d1114;
+  active-background-color: #1b2227;
+}
+
+.stage-half.tap.left {
+  left: 4px;
+}
+
+.stage-half.tap.right {
+  left: calc(50% + 2px);
+}
+
+.stage-half-body {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.stage-divider {
+  position: absolute;
+  left: calc(50% - 0.5px);
+  top: 84px;
+  width: 1px;
+  height: 86px;
+  background: #2a3339;
+}
+
+.stage-block {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.stage-light {
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
+  border: 2px solid #d3d1c4;
+}
+
+.stage-onoff {
+  font-size: 10px;
+}
+
+.stage-name {
+  font-size: 19px;
+  white-space: nowrap;
+}
+
+.stage-value {
+  max-width: calc(100% - 8px);
+  font-size: 16px;
+  color: #82bca9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-name.dim,
+.stage-value.dim {
+  color: #5c6870;
+}
+
+.stage-veil {
+  position: absolute;
+  left: 0;
+  top: 75px;
+  width: 100%;
+  height: 104px;
+  background: #000000;
+}
+
+.pedalboard .stage-status {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  border-top: 1px solid #1f262b;
+  font-size: 11px;
+  color: #93a0aa;
+  white-space: nowrap;
+}
+
+.stage-message {
+  width: 100%;
+  text-align: center;
+  color: #e3a04f;
+  overflow: hidden;
+}
+
+.stage-save {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 38px;
+  background: #000000;
+  border-top: 1px solid #1f262b;
+}
+
+.stage-save-track {
+  position: absolute;
+  left: 14px;
+  top: 11px;
+  width: calc(100% - 28px);
+  height: 16px;
+  border-radius: 8px;
+  background: #2a3339;
+  overflow: hidden;
+}
+
+.stage-save-fill {
+  height: 16px;
+  border-radius: 8px;
+  background: #e3a04f;
+}
+
+.stage-save-label {
+  position: absolute;
+  left: 0;
+  top: 11px;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+  line-height: 16px;
+  color: #f0f2ed;
+}
+
+.pedalboard .stage-back {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 17px;
+  border-bottom: 1px solid #1f262b;
+  white-space: nowrap;
+}
+
+.stage-battery {
+  font-size: 11px;
+  color: #93a0aa;
+}
+
+.stage-rows {
+  position: absolute;
+  left: 6px;
+  top: 45px;
+  width: calc(100% - 12px);
+}
+
+.pedalboard .stage-row {
+  width: 100%;
+  height: 46px;
+  margin-bottom: 4px;
+  padding: 0 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  border-radius: 10px;
+  background: #11161a;
+  active-background-color: #1b2227;
+  overflow: hidden;
+}
+
+.pedalboard .stage-row.selected {
+  background: #3a2a12;
+  border: 2px solid #e3a04f;
+}
+
+.stage-row-title {
+  max-width: 100%;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-row-subtitle {
+  max-width: 100%;
+  font-size: 11px;
+  color: #93a0aa;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stage-footer {
+  position: absolute;
+  left: 60px;
+  bottom: 4px;
+  width: calc(100% - 120px);
+  height: 20px;
+  line-height: 20px;
+  text-align: center;
+  font-size: 11px;
+  color: #93a0aa;
+  white-space: nowrap;
+}
+
+.pedalboard .stage-page {
+  position: absolute;
+  bottom: 2px;
+  width: 56px;
+  height: 24px;
+  border-radius: 9px;
+  background: #343d45;
+  active-background-color: #4a555e;
+  font-size: 18px;
+}
+
+.stage-page.up {
+  left: 6px;
+}
+
+.stage-page.down {
+  right: 6px;
+}
+
+.pedalboard .stage-setup-row {
+  width: 100%;
+  height: 40px;
+  margin-bottom: 3px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 10px;
+  background: #11161a;
+  active-background-color: #1b2227;
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.pedalboard .stage-setup-row.selected {
+  border: 2px solid #e3a04f;
+}
+
+.stage-setup-value {
+  color: #e3a04f;
+}

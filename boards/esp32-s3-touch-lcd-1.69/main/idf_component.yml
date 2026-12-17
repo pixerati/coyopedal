@@ -1,0 +1,7 @@
+# Always-required SDK dependencies. Optional SDKs are selected from
+# gea-dependencies.json by the CLI capability analyzer. Versions are pinned to
+# the ones the LCD 1.54 target (same touch controller) records.
+dependencies:
+  idf: '>=5.3'
+  espressif/esp_lcd_touch_cst816s: '==1.1.2'
+  espressif/esp_codec_dev: '==1.6.2'

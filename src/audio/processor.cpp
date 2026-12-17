@@ -85,10 +85,12 @@ void Processor::reset() noexcept {
     bass_db_ = 0.0F;
     mid_db_ = 0.0F;
     treble_db_ = 0.0F;
+    presence_db_ = 0.0F;
     refresh_tone();
     bass_.reset();
     mid_.reset();
     treble_.reset();
+    presence_.reset();
     model_.reset();
 }
 
@@ -127,6 +129,11 @@ void Processor::set_tone(const float bass_db, const float mid_db, const float tr
     refresh_tone();
 }
 
+void Processor::set_presence(const float presence_db) noexcept {
+    presence_db_ = presence_db;
+    refresh_tone();
+}
+
 void Processor::set_controls(const float input_gain, const float output_gain, const float bass_db,
                              const float mid_db, const float treble_db) noexcept {
     requested_controls_.input_gain = input_gain;
@@ -138,8 +145,10 @@ void Processor::refresh_tone() noexcept {
     // A twentieth of a decibel is below anything audible and below the panel's own half
     // decibel step, so a stack within that of flat is treated as flat and skipped.
     constexpr float kFlat = 0.05F;
-    requested_controls_.tone_active =
-        std::fabs(bass_db_) > kFlat || std::fabs(mid_db_) > kFlat || std::fabs(treble_db_) > kFlat;
+    requested_controls_.presence_active = std::fabs(presence_db_) > kFlat;
+    requested_controls_.tone_active = std::fabs(bass_db_) > kFlat || std::fabs(mid_db_) > kFlat ||
+                                      std::fabs(treble_db_) > kFlat ||
+                                      requested_controls_.presence_active;
     if (!requested_controls_.tone_active) {
         controls_.publish(requested_controls_);
         return;
@@ -153,6 +162,11 @@ void Processor::refresh_tone() noexcept {
     requested_controls_.bass = bass;
     requested_controls_.mid = mid;
     requested_controls_.treble = treble;
+    if (requested_controls_.presence_active) {
+        Biquad presence;
+        presence.peaking(4800.0F, presence_db_, 0.6F, kSampleRate);
+        requested_controls_.presence = presence;
+    }
     controls_.publish(requested_controls_);
 }
 
@@ -190,6 +204,15 @@ void Processor::finish_block(BlockScratch& scratch, float* const samples) noexce
     static_cast<BiquadCoefficients&>(mid_) = control.mid;
     static_cast<BiquadCoefficients&>(treble_) = control.treble;
     model_.finish_block(scratch, samples);
+    if (control.presence_active) {
+        static_cast<BiquadCoefficients&>(presence_) = control.presence;
+        for (std::size_t index = 0; index < scratch.frames; ++index) {
+            samples[index] =
+                presence_.process(treble_.process(mid_.process(bass_.process(samples[index])))) *
+                control.output_gain;
+        }
+        return;
+    }
     for (std::size_t index = 0; index < scratch.frames; ++index) {
         samples[index] =
             treble_.process(mid_.process(bass_.process(samples[index]))) * control.output_gain;

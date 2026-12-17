@@ -19,11 +19,14 @@
     "build": "npm run build:web",
     "build:firmware": "gea build --board amoled",
     "flash:firmware": "gea flash --board amoled",
+    "build:firmware:lcd169": "node scripts/install-board-targets.mjs && gea build --target esp32-s3-touch-lcd-1.69",
+    "flash:firmware:lcd169": "node scripts/install-board-targets.mjs && gea flash --target esp32-s3-touch-lcd-1.69",
     "remote:configure": "node scripts/python.mjs tools/esp32/configure_remote.py",
     "remote": "node scripts/python.mjs tools/esp32/amoled_remote.py",
     "fetch:volum": "node scripts/python.mjs tools/fetch_volum.py",
     "build:web-wasm": "bash scripts/build-web-wasm.sh",
-    "serve:web": "node scripts/serve-web.mjs"
+    "serve:web": "node scripts/serve-web.mjs",
+    "postinstall": "node scripts/install-board-targets.mjs"
   },
   "devDependencies": {
     "@eslint/js": "latest",
@@ -87,7 +90,8 @@
           "sdmmc",
           "esp_driver_sdmmc",
           "esp_driver_gpio",
-          "esp_driver_i2c"
+          "esp_driver_i2c",
+          "esp_driver_i2s"
         ],
         "linkOptions": [
           "-Wl,--wrap=tlsf_memalign_offs",
@@ -343,6 +347,64 @@
               "offset": "0x8f0000",
               "size": "0x710000"
             }
+          },
+          "esp32-s3-touch-lcd-1.69": {
+            "nvs": {
+              "type": "data",
+              "subtype": "nvs",
+              "offset": "0x9000",
+              "size": "0x6000"
+            },
+            "otadata": {
+              "type": "data",
+              "subtype": "ota",
+              "offset": "0xf000",
+              "size": "0x2000"
+            },
+            "phy_init": {
+              "type": "data",
+              "subtype": "phy",
+              "offset": "0x11000",
+              "size": "0x1000"
+            },
+            "ota_0": {
+              "type": "app",
+              "subtype": "ota_0",
+              "offset": "0x20000",
+              "size": "0x400000"
+            },
+            "ota_1": {
+              "type": "app",
+              "subtype": "ota_1",
+              "offset": "0x420000",
+              "size": "0x400000"
+            },
+            "models": {
+              "type": "data",
+              "subtype": "0x40",
+              "offset": "0x820000",
+              "size": "0x40000",
+              "data": "build/factory/models.bin"
+            },
+            "presets": {
+              "type": "data",
+              "subtype": "0x41",
+              "offset": "0x860000",
+              "size": "0x10000",
+              "data": "build/factory/presets.json"
+            },
+            "user_models": {
+              "type": "data",
+              "subtype": "0x42",
+              "offset": "0x870000",
+              "size": "0x80000"
+            },
+            "storage": {
+              "type": "data",
+              "subtype": "spiffs",
+              "offset": "0x8f0000",
+              "size": "0x710000"
+            }
           }
         },
         "boards": {
@@ -369,6 +431,28 @@
               "GEA_EMBEDDED_DISPLAY_LANDSCAPE_COLUMN_WINDOWS": 1,
               "GEA_BOARD_HAS_POWER": 0
             }
+          },
+          "esp32-s3-touch-lcd-1.69": {
+            "cssDevicePixelRatio": 1.1,
+            "defines": {
+              "GEA_EMBEDDED_DISPLAY_WIDTH": 280,
+              "GEA_EMBEDDED_DISPLAY_HEIGHT": 240,
+              "GEA_EMBEDDED_DISPLAY_NATIVE_WIDTH": 240,
+              "GEA_EMBEDDED_DISPLAY_NATIVE_HEIGHT": 280,
+              "GEA_EMBEDDED_DISPLAY_LANDSCAPE_COLUMN_WINDOWS": 0,
+              "GEA_BOARD_HAS_POWER": 0,
+              "COYOPEDAL_BOARD_HAS_SD_CARD": 0,
+              "COYOPEDAL_AUDIO_I2S": 1,
+              "COYOPEDAL_I2S_RATE_RATIO": 2,
+              "COYOPEDAL_I2S_INPUT_CHANNEL": 0,
+              "COYOPEDAL_I2S_BCLK_GPIO": 17,
+              "COYOPEDAL_I2S_WS_GPIO": 18,
+              "COYOPEDAL_I2S_DIN_GPIO": 3,
+              "COYOPEDAL_I2S_DOUT_GPIO": 2,
+              "COYOPEDAL_MODEL_PORTAL": 1,
+              "COYOPEDAL_ENCODERS": 1,
+              "COYOPEDAL_ENCODER_PCF8574": 1
+            }
           }
         }
       }
@@ -377,6 +461,7 @@
       "src/native/main/main.cpp",
       "src/native/drivers/flash_storage.cpp",
       "src/native/drivers/power.cpp",
+      "src/native/drivers/encoders.cpp",
       "src/native/drivers/usb_audio.cpp",
       "src/native/drivers/usb_host_hooks.cpp",
       "src/native/audio/s3_dsp_control.cpp",
@@ -384,7 +469,11 @@
       "src/native/ui/task.cpp",
       "src/native/ui/board_bridge.cpp",
       "src/native/ui/controls.c",
+      "src/native/ui/stage_ui.cpp",
+      "src/native/storage/setlist.cpp",
+      "src/native/services/internal_call.cpp",
       "src/native/services/remote_service.cpp",
+      "src/native/services/model_portal.cpp",
       "src/native/services/ble_discovery.cpp",
       "src/native/services/network_thread.c",
       "src/native/storage/model_import.cpp",

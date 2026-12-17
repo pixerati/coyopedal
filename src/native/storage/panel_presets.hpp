@@ -13,6 +13,15 @@ bool remember_active();
 bool rename(unsigned index, const char* name);
 bool add(const char* name);
 bool erase(unsigned index);
+// The amp capture a preset names (a catalogue id); "" past the end.
+const char* profile(unsigned index);
+// The preset with this exact name, or -1.
+int find(const char* name);
+// List edits that leave the sound alone, for the maintenance portal where no
+// audio runs: reorder, and delete without loading a neighbour. Both keep the
+// remembered selection pointing at the same preset (or its neighbour).
+bool move(unsigned from, unsigned to);
+bool erase_stored(unsigned index);
 
 // The player's list as the one preset document: the same text assets/presets.json
 // is, and the same text a folder or a card carries in coyopedal-presets.json.

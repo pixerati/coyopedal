@@ -79,6 +79,10 @@ class Processor {
     // Three fixed corners rather than adjustable ones, because that is what a tone stack
     // is: 100 Hz, 650 Hz and 3.2 kHz, which is roughly where a Fender-style stack sits.
     void set_tone(float bass_db, float mid_db, float treble_db) noexcept;
+    // Presence: a broad boost or cut around 4.8 kHz after the tone stack, the
+    // upper-mid "bite" a real amp's presence control adds from its power amp.
+    // Separate from set_tone so existing callers keep the three-band stack.
+    void set_presence(float presence_db) noexcept;
 
     // The signal chain, split so the model's layers can run on two cores.
     // begin_block applies the input gain and starts the block; process_layers
@@ -92,7 +96,8 @@ class Processor {
         float input_gain = 1.0F;
         float output_gain = 1.0F;
         bool tone_active = false;
-        BiquadCoefficients bass, mid, treble;
+        bool presence_active = false;
+        BiquadCoefficients bass, mid, treble, presence;
     };
     struct BlockScratch : Model::BlockScratch {
         Controls controls;
@@ -121,7 +126,8 @@ class Processor {
     float bass_db_ = 0.0F;
     float mid_db_ = 0.0F;
     float treble_db_ = 0.0F;
-    Biquad bass_, mid_, treble_;
+    float presence_db_ = 0.0F;
+    Biquad bass_, mid_, treble_, presence_;
     std::atomic<bool> bypass_{};
     Model model_;
 };

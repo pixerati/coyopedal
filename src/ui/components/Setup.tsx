@@ -8,13 +8,20 @@ export class Setup extends Component {
     return (
       <div>
         <Header title="Setup" subtitle="" />
-        <div class="screen-caption">Wi-Fi and BLE are off</div>
+        <div class="screen-caption">
+          {store.battery ? `${store.battery} / radios off` : 'Wi-Fi and BLE are off'}
+        </div>
         {store.speakerAvailable && (
           <button class="wide first" onClick={() => store.toggleSpeaker()}>
             Internal speaker: {store.speakerEnabled ? 'On' : 'Off'}
           </button>
         )}
         {store.speakerAvailable && <div class="speaker-description">{store.speakerStatus}</div>}
+        {store.stompAvailable && (
+          <button class="wide second" onClick={() => store.command(20)}>
+            {store.stompLabel}
+          </button>
+        )}
         <button class="wide third" onClick={() => store.enterMaintenance(false)}>
           Maintenance mode
         </button>
@@ -31,7 +38,9 @@ export class Maintenance extends Component {
         <div class="header centered-title">
           <span>Maintenance</span>
         </div>
-        <div class="screen-caption">Audio stopped / Wi-Fi + BLE</div>
+        <div class="screen-caption">
+          {store.battery ? `Audio stopped / ${store.battery}` : 'Audio stopped / Wi-Fi + BLE'}
+        </div>
         <div class="network-name">{store.network}</div>
         <div class="network-address">{store.address}</div>
         <button class="wide third" onClick={() => store.command(13)}>
@@ -54,7 +63,7 @@ export class MaintenanceConfirmation extends Component {
         <button class="wide second" onClick={() => store.enterMaintenance(false)}>
           Discard and enter
         </button>
-        <button class="wide third" onClick={() => store.show(8)}>
+        <button class="wide third" onClick={() => store.show(store.knobs ? 15 : 8)}>
           Cancel
         </button>
       </div>

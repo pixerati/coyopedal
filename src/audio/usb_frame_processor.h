@@ -30,6 +30,9 @@ void coyopedal_pedal_dsp_set_output_gain(float gain);
 // runs after the profile - see Processor::set_tone for why an EQ in front of a full-rig
 // capture is a change of gain structure rather than a tone control.
 void coyopedal_pedal_dsp_set_tone(float bass_db, float mid_db, float treble_db);
+// Presence, in decibels (plus or minus twelve), a broad band around 4.8 kHz after
+// the tone stack. Not part of the six amp gains, so presets carry it separately.
+void coyopedal_pedal_dsp_set_presence(float presence_db);
 
 // Loads an A2-Full .namb image. Not real-time safe. Returns false and copies a
 // short error message when the header, size, checksum, or weights are invalid;

@@ -25,6 +25,9 @@
 #include "usb/usb_helpers.h"
 #include "usb/usb_host.h"
 #include "usb/usb_types_ch9.h"
+#if COYOPEDAL_AUDIO_I2S
+#include "driver/i2s_std.h"
+#endif
 
 #include <new>
 
@@ -2172,10 +2175,19 @@ void usb_library_task(void* const client_task_handle) noexcept {
     }
 }
 
+#if COYOPEDAL_AUDIO_I2S
+#include "i2s_audio_transport.inc"
+#endif
+
 } // namespace
 
 bool usb_audio_host_installed() {
+#if COYOPEDAL_AUDIO_I2S
+    // No USB host on an I2S board; nothing in the boot sequence should wait for one.
+    return true;
+#else
     return usb_host_installed.load(std::memory_order_acquire);
+#endif
 }
 
 // Model replacement is task-owned and holds this recursive mutex. A remote
@@ -2554,6 +2566,20 @@ void usb_audio_start() {
         task_failed("NAM stage B");
         return;
     }
+#if COYOPEDAL_AUDIO_I2S
+    // Boards with an I2S ADC/DAC instead of a USB interface: the I2S slave
+    // transport feeds the same rings the USB callbacks would.
+    if (!i2s_transport_start()) {
+        ESP_LOGE(kTag, "I2S audio transport failed to start");
+    }
+    if (xTaskCreatePinnedToCoreWithCaps(audio_heartbeat_task, "i2s_beat", 3072, nullptr,
+                                        kStatsPriority, nullptr, kUsbCore,
+                                        MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {
+        task_failed("audio heartbeat");
+    }
+    (void)client_task_handle;
+    return;
+#endif
     if (xTaskCreatePinnedToCoreWithCaps(client_task, "usb_client", 6144, nullptr, kUsbPriority,
                                         &client_task_handle, kUsbCore,
                                         MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT) != pdPASS) {

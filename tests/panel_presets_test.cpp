@@ -51,8 +51,14 @@ bool coyopedal_ui_control_set_model(unsigned value) {
     amp_on = true;
     return true;
 }
+int16_t presence = 0;
+int16_t coyopedal_ui_control_presence(void) {
+    return presence;
+}
 bool coyopedal_ui_control_set_param(uint8_t b, uint8_t p, int16_t value) {
-    if (b == COYOPEDAL_CONTROL_AMP_BLOCK)
+    if (b == COYOPEDAL_CONTROL_AMP_BLOCK && p == COYOPEDAL_CONTROL_AMP_PRESENCE)
+        presence = value;
+    else if (b == COYOPEDAL_CONTROL_AMP_BLOCK)
         gains[p] = value;
     else
         coyopedal_fx_set_param(static_cast<coyopedal_fx_block_t>(b), p, value);
@@ -125,15 +131,18 @@ int main() {
     model = 1;
     coyopedal_fx_set_enabled(COYOPEDAL_FX_DELAY, true);
     gains[0] = 12;
+    presence = 35; // stored in half decibels: 3.5 dB survives exactly
     assert(panel_presets::add("Lead"));
     assert(panel_presets::active() == 1);
     assert(!panel_presets::edited());
     assert(panel_presets::load(0));
     assert(amp_on && model == 0);
     assert(gains[0] == 0);
+    assert(presence == 0);
     assert(panel_presets::load(1));
     assert(!amp_on && model == 1);
     assert(gains[0] == 12);
+    assert(presence == 35);
     assert(coyopedal_fx_enabled(COYOPEDAL_FX_DELAY));
     assert(panel_presets::rename(1, "Lead 2"));
     assert(std::string(panel_presets::name(1)) == "Lead 2");

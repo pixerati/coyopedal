@@ -10,11 +10,12 @@ import { PresetName } from './PresetName'
 import { Confirmation } from './Confirmation'
 import { Setup, Maintenance, MaintenanceConfirmation } from './Setup'
 import { Tuner } from './Tuner'
+import { Play, StageList, StageSetup } from './Stage'
 
 export class App extends Component {
   template() {
     return (
-      <div class="pedalboard">
+      <div class={`pedalboard ${store.knobs ? 'stage-board' : ''}`}>
         {store.tuner ? (
           <Tuner />
         ) : store.screen === 0 ? (
@@ -35,6 +36,12 @@ export class App extends Component {
           <Maintenance />
         ) : store.screen === 11 ? (
           <Cabinets />
+        ) : store.screen === 12 ? (
+          <Play />
+        ) : store.screen === 13 ? (
+          <StageList />
+        ) : store.screen === 15 ? (
+          <StageSetup />
         ) : (
           <MaintenanceConfirmation />
         )}
