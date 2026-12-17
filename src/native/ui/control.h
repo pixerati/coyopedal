@@ -48,6 +48,11 @@ void coyopedal_ui_control_state(coyopedal_control_state_t* out);
 // or the audio pipeline is busy. Block indices are coyopedal_fx_block_t values, with
 // COYOPEDAL_CONTROL_AMP_BLOCK for the amp.
 bool coyopedal_ui_control_set_param(uint8_t block, uint8_t index, int16_t value);
+// The amp's presence, in tenths of a decibel. It is addressed as amp parameter
+// COYOPEDAL_CONTROL_AMP_PRESENCE through set_param, but kept out of the packed
+// control state so the protocol and preset documents keep their six amp gains.
+#define COYOPEDAL_CONTROL_AMP_PRESENCE 6u
+int16_t coyopedal_ui_control_presence(void);
 bool coyopedal_ui_control_set_enabled(uint8_t block, bool enabled);
 bool coyopedal_ui_control_load_preset(unsigned index);
 bool coyopedal_ui_control_set_model(unsigned index);

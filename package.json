@@ -450,7 +450,8 @@
               "COYOPEDAL_I2S_DIN_GPIO": 3,
               "COYOPEDAL_I2S_DOUT_GPIO": 2,
               "COYOPEDAL_MODEL_PORTAL": 1,
-              "COYOPEDAL_ENCODERS": 1
+              "COYOPEDAL_ENCODERS": 1,
+              "COYOPEDAL_ENCODER_PCF8574": 1
             }
           }
         }

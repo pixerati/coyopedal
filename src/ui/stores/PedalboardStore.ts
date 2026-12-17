@@ -51,6 +51,8 @@ export class PedalboardStore extends Store {
   knobRightValue = ''
   knobPage = ''
   knobStatus = ''
+  stompAvailable = false
+  stompLabel = ''
   speakerStatus = ''
   presets: string[] = []
   // One page of the amp browser, never the whole catalogue: the UI tree holds
@@ -155,6 +157,8 @@ export class PedalboardStore extends Store {
     this.speakerStatus = board.label(21, 0)
     this.battery = board.label(24, 0)
     this.knobs = board.get(93) !== 0
+    this.stompAvailable = board.get(94) !== 0
+    this.stompLabel = board.label(33, 0)
     if (this.screen === 12) {
       this.knobLeftBlock = board.label(25, 0)
       this.knobLeftName = board.label(26, 0)

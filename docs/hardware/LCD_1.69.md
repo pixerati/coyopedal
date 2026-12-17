@@ -85,14 +85,31 @@ maintenance mode. The UI runs in landscape (280 × 240).
 There is no SD card slot, so captures come from the factory set, or are
 uploaded over Wi-Fi in maintenance mode.
 
-## Knobs
+## Knobs and stomp switch
 
-Two [Adafruit 4991](https://www.adafruit.com/product/4991) I2C rotary encoder
-boards (plus a 24-detent encoder with push switch for each, such as Adafruit 377) connect to the shared I2C bus: 3V3, G, SCL (GPIO10) and SDA (GPIO11) on
-the edge header to the left board, then a STEMMA QT / Qwiic cable to the right
-one. Leave the left board's address jumpers open (0x36) and bridge **A0** on
-the right one (0x37). These addresses don't clash with the touch controller
-(0x15), the IMU (0x6B) or the RTC (0x51).
+Two plain rotary encoder boards (CLK, DT, SW, +, GND; KY-040 style) and a
+momentary stomp switch connect through one PCF8574 I/O expander module on the
+shared I2C bus. The board has only two spare pins after audio, so the expander
+is what makes room for the seven signals.
+
+| PCF8574 pin | Connects to                                |
+| ----------- | ------------------------------------------ |
+| VCC, GND    | 3V3, G on the edge header                  |
+| SCL, SDA    | SCL (GPIO10), SDA (GPIO11)                 |
+| INT         | RX (GPIO44)                                |
+| P0, P1, P2  | left encoder CLK, DT, SW                   |
+| P3, P4, P5  | right encoder CLK, DT, SW                  |
+| P6          | stomp switch (other leg to GND)            |
+| A0, A1, A2  | all low (address 0x20; a PCF8574A is 0x38) |
+
+Power the encoder boards' `+` from 3V3 too. If a knob turns the wrong way,
+swap its CLK and DT wires. Two Adafruit 4991 I2C encoder boards also work:
+build with `COYOPEDAL_ENCODER_PCF8574=0`.
+
+The stomp switch's job is set on the Setup screen (tap **Stomp: ...** to step
+through): bypass everything, overdrive, delay, chorus, reverb, or a gain boost
+(+6 dB gain and +3 dB volume, removed on the next press). The choice is kept
+across restarts.
 
 With knobs fitted, the home screen is split in two. Each half shows the
 parameter the knob below it turns and its value.
@@ -101,7 +118,7 @@ parameter the knob below it turns and its value.
 | ----------------- | --------------- | --------------- |
 | 1                 | Amp gain        | Amp volume      |
 | 2                 | Amp treble      | Amp bass        |
-| 3                 | Amp mid         | Amp input       |
+| 3                 | Amp mid         | Amp presence    |
 | 4                 | Delay time      | Delay feedback  |
 | 5                 | Delay mix       | Reverb mix      |
 | 6                 | Reverb decay    | Reverb damping  |
@@ -113,8 +130,9 @@ A fast spin takes bigger steps. **Right click** saves the current preset
 shows "(off)" next to its value. Turning the knob still changes the value, but
 you won't hear it until the effect is switched on. **Pedal** goes to the
 signal-chain screen, and turning a knob there brings the split screen back.
-The amp has no presence control, so page 3 pairs mid with the amp's input
-gain.
+Presence is a broad band around 4.8 kHz after the tone stack. NAM captures
+have no controls of their own, so this, like bass, mid and treble, is
+CoyoPedal's EQ around the model. Presets keep it.
 
 Both buttons held at power-on opens the model portal (below). Both held for
 5 s while running restarts the pedal, discarding unsaved edits.

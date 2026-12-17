@@ -1,7 +1,7 @@
 #pragma once
 
-// Two Adafruit I2C rotary encoder boards (product 4991, "seesaw" firmware) on
-// the board's shared I2C bus. Boards opt in with COYOPEDAL_ENCODERS=1.
+// Two rotary encoders on the board's shared I2C bus. Boards opt in with
+// COYOPEDAL_ENCODERS=1.
 //
 //   Left knob   turns the left parameter of the current page; a click moves
 //               to the next page (Amp gain/volume, Amp treble/bass, ...).
@@ -11,6 +11,12 @@
 //               reboot to land in maintenance.
 #ifndef COYOPEDAL_ENCODERS
 #define COYOPEDAL_ENCODERS 0
+#endif
+// 0: two Adafruit 4991 seesaw boards at 0x36 / 0x37.
+// 1: two plain CLK/DT/SW encoder boards (KY-040 style) through one PCF8574
+//    I/O expander at 0x20 (or a PCF8574A at 0x38), INT to GPIO44 (RX).
+#ifndef COYOPEDAL_ENCODER_PCF8574
+#define COYOPEDAL_ENCODER_PCF8574 0
 #endif
 
 #ifdef __cplusplus
@@ -33,6 +39,14 @@ const char* coyopedal_encoders_name(unsigned side);
 void coyopedal_encoders_value(unsigned side, char* out, unsigned capacity);
 void coyopedal_encoders_page_title(char* out, unsigned capacity);
 const char* coyopedal_encoders_status(void);
+
+// A momentary stomp switch on PCF8574 pin P6 (to ground). Its job is chosen
+// on the Setup screen and kept in NVS: bypass all, overdrive, delay, chorus,
+// reverb, or a gain boost (+6 dB gain, +3 dB volume).
+bool coyopedal_stomp_present(void);
+const char* coyopedal_stomp_assignment_name(void);
+// Called from the panel (the UI task); writes the choice to NVS.
+void coyopedal_stomp_next_assignment(void);
 
 #ifdef __cplusplus
 }

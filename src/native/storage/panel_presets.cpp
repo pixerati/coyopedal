@@ -25,7 +25,9 @@ struct LegacySound {
     int16_t params[COYOPEDAL_FX_BLOCK_COUNT][5];
     uint8_t enabled[COYOPEDAL_FX_BLOCK_COUNT];
     uint8_t amp_on;
-    uint8_t reserved;
+    // Was reserved (always 0): the amp's presence in half decibels, as int8, so
+    // stored lists keep their layout and older presets load with it flat.
+    uint8_t presence;
 };
 struct Sound : LegacySound {
     coyopedal_cabinet_setting_t cabinet;
@@ -102,6 +104,7 @@ Sound capture() {
     for (unsigned i = 0; i < 6; i++)
         s.amp[i] = state.amp[i];
     s.amp_on = state.block[COYOPEDAL_CONTROL_AMP_BLOCK].enabled;
+    s.presence = static_cast<uint8_t>(static_cast<int8_t>(coyopedal_ui_control_presence() / 5));
     for (unsigned i = 0; i < COYOPEDAL_FX_BLOCK_COUNT; i++) {
         const auto block = static_cast<coyopedal_fx_block_t>(i);
         s.enabled[i] = coyopedal_fx_enabled(block);
@@ -125,6 +128,9 @@ bool apply(const Sound& s) {
     for (unsigned i = 0; i < 6; i++)
         if (!coyopedal_ui_control_set_param(COYOPEDAL_CONTROL_AMP_BLOCK, i, s.amp[i]))
             return fail("Could not restore amp settings");
+    (void)coyopedal_ui_control_set_param(COYOPEDAL_CONTROL_AMP_BLOCK,
+                                         COYOPEDAL_CONTROL_AMP_PRESENCE,
+                                         static_cast<int16_t>(static_cast<int8_t>(s.presence) * 5));
     for (unsigned i = 0; i < COYOPEDAL_FX_BLOCK_COUNT; i++) {
         const auto block = static_cast<coyopedal_fx_block_t>(i);
         for (unsigned j = 0; j < coyopedal_fx_param_count(block) && j < 5; j++)

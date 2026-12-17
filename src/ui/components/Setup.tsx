@@ -17,6 +17,11 @@ export class Setup extends Component {
           </button>
         )}
         {store.speakerAvailable && <div class="speaker-description">{store.speakerStatus}</div>}
+        {store.stompAvailable && (
+          <button class="wide second" onClick={() => store.command(20)}>
+            {store.stompLabel}
+          </button>
+        )}
         <button class="wide third" onClick={() => store.enterMaintenance(false)}>
           Maintenance mode
         </button>

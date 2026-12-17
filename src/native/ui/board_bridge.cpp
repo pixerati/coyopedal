@@ -373,6 +373,8 @@ double pbGet(double key) {
                browse_revision + internal_speaker_revision() + coyopedal_encoders_revision();
     case 93:
         return coyopedal_encoders_present();
+    case 94:
+        return coyopedal_stomp_present();
     case 16:
         return !coyopedal_pedal_dsp_bypassed();
     case 17:
@@ -494,6 +496,11 @@ std::string pbLabel(double kind, double index) {
             coyopedal_encoders_page_title(text, sizeof text);
         else
             return coyopedal_encoders_status();
+        return text;
+    }
+    if (static_cast<int>(kind) == 33) {
+        char text[40];
+        std::snprintf(text, sizeof text, "Stomp: %s", coyopedal_stomp_assignment_name());
         return text;
     }
     if (static_cast<int>(kind) == 24) {
@@ -721,6 +728,9 @@ void pbAction(double action, double index, double value) {
     }
     case 3:
         ok = coyopedal_ui_control_set_engaged(coyopedal_pedal_dsp_pedal_bypassed());
+        break;
+    case 20:
+        coyopedal_stomp_next_assignment();
         break;
     case 4:
         ok = coyopedal_ui_control_set_tuner(!coyopedal_pedal_dsp_tuner_active());
