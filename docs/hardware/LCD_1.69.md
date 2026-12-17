@@ -42,17 +42,38 @@ Notes:
   at 20 kHz, more than 75 dB rejection above 30 kHz). This adds about 0.5 ms of
   latency. If you use a master that runs at 48 kHz, set
   `COYOPEDAL_I2S_RATE_RATIO` to `1` (see below).
-- **ADC power.** The module is specified for 5 V on VCC. The header's 5V pin is
-  USB VBUS: it is live only while USB is plugged in. To play on battery, add a
-  small 5 V boost converter for the ADC (fed from 3V3 or from the battery), with
-  its ground on the board's G pin.
+- **5 V rail.** The ADC module and the guitar preamp need 5 V. The header's 5V
+  pin is USB VBUS and is live only while USB is plugged in, so a small 5 V boost
+  module (Pololu U1V11F5 or similar) makes 5 V from the board's 3V3. Because 3V3
+  comes from the battery through the board, the board's power key switches the
+  whole rig off. Never connect the boost output to the 5V pin. Together the ADC
+  and preamp draw roughly 40 mA at 5 V, about 70 mA from 3V3.
 - **DAC jumpers.** Most PCM5102A boards have four solder jumpers on the back:
   H1L (FLT) = L, H2L (DEMP) = L, H3L (XSMT) = H, H4L (FMT) = L. Tie SCK to
   ground so the chip derives its clock from BCK.
-- **Guitar level.** The ADC's input is line level (about 10 kΩ). A passive
-  guitar straight into it loses top end; put a buffer, a buffered pedal or a
-  preamp in front. The guitar goes on the tip (left channel). The DAC's line
-  out (about 2 V rms) suits an amp's effects return, a line input or headphones.
+- **Guitar preamp.** The ADC's input is line level (about 10 kΩ), which would
+  load a passive guitar's pickups and dull them. The preamp in the diagram is a
+  single-supply op-amp buffer (MCP6022, rail-to-rail, on the filtered 5 V rail
+  with a 2.5 V bias). It presents 1 MΩ to the guitar and drives the ADC through
+  a 10 µF coupling capacitor. Jumper J1 sets the gain: open is ×1 (start here),
+  closed is ×2 (+6 dB) for weak single coils. If the ADC clips on hard playing,
+  open J1. Its output goes to the ADC's 3.5 mm input on the tip, with ground on
+  the sleeve. The DAC's line out (about 2 V rms) suits an amp's effects return,
+  a line input or headphones.
+
+| Part   | Value                  | Part   | Value                  |
+| ------ | ---------------------- | ------ | ---------------------- |
+| U1     | MCP6022 (DIP-8)        | C1     | 47 nF film             |
+| R1     | 10 MΩ (input pulldown) | C2, C4 | 100 pF C0G             |
+| R2     | 1 MΩ (input bias)      | C3     | 10 µF 16 V (bias)      |
+| R3     | 1 kΩ                   | C5     | 10 µF 16 V (gain leg)  |
+| R4, R5 | 100 kΩ (2.5 V bias)    | C6     | 10 µF 16 V (output)    |
+| R6, R7 | 10 kΩ (gain)           | C7     | 100 µF 16 V (supply)   |
+| R8     | 100 kΩ (output bleed)  | C8     | 100 nF (U1 decoupling) |
+| R9     | 100 Ω                  | J1     | 2-pin header + jumper  |
+| R10    | 47 Ω (supply filter)   | Jack   | 1/4" mono              |
+
+U1's second half is unused: tie pin 5 to the bias node and pin 6 to pin 7.
 
 ## Battery
 

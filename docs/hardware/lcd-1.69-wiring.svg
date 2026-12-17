@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1420" viewBox="0 0 1500 1420" font-family="Helvetica, Arial, sans-serif">
-<rect width="1500" height="1420" fill="#fbfaf7"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1560" viewBox="0 0 1500 1560" font-family="Helvetica, Arial, sans-serif">
+<rect width="1500" height="1560" fill="#fbfaf7"/>
 <text x="30" y="42" font-size="26" font-weight="bold" text-anchor="start" fill="#111" >CoyoPedal on Waveshare ESP32-S3-Touch-LCD-1.69: complete wiring</text>
 <text x="30" y="68" font-size="14" font-weight="normal" text-anchor="start" fill="#444" >I2S ADC (bus clock master, 96 kHz) -&gt; ESP32-S3 (I2S slave, resamples to 48 kHz) -&gt; I2S DAC (slave). All logic is 3.3 V. Unverified on real parts: check every pin label against your modules before powering up.</text>
 <rect x="590" y="150" width="330" height="560" rx="18" fill="#1f3b73" stroke="#0d1f40" stroke-width="3"/>
@@ -91,7 +91,6 @@
 <polyline points="388,420 470,420 470,224 612,224" fill="none" stroke="#e67e22" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="388,356 500,356 500,190 612,190" fill="none" stroke="#8e44ad" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="388,388 530,388 530,258 612,258" fill="none" stroke="#27ae60" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="388,260 440,260 440,530 612,530" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="388,292 455,292 455,496 612,496" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="388,324 455,324 455,292 455,292" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="455" cy="292" r="6" fill="#222" stroke="#222" stroke-width="1"/>
@@ -100,32 +99,212 @@
 <circle cx="600" cy="224" r="6" fill="#e67e22" stroke="#222" stroke-width="1"/>
 <circle cx="600" cy="190" r="6" fill="#8e44ad" stroke="#222" stroke-width="1"/>
 <polyline points="612,292 600,292 600,100 1060,100 1060,350 1112,350" fill="none" stroke="#2c7be5" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="612,462 582,462 582,745 980,745 980,260 1112,260" fill="none" stroke="#f0a500" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="612,496 582,496 582,758 995,758 995,290 1112,290" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="612,462 580,462 580,745 980,745 980,260 1112,260" fill="none" stroke="#f0a500" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="612,496 591,496 591,758 995,758 995,290 1112,290" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <polyline points="1112,410 1087,410 995,410" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="995" cy="410" r="6" fill="#222" stroke="#222" stroke-width="1"/>
 <polyline points="1112,440 980,440" fill="none" stroke="#f0a500" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
 <circle cx="980" cy="440" r="6" fill="#f0a500" stroke="#222" stroke-width="1"/>
 <text x="1126" y="494" font-size="11" font-weight="normal" text-anchor="start" fill="#eadcf5" >tie low (most boards: solder jumpers H1L, H2L, H4L = L)</text>
 <text x="1126" y="458" font-size="11" font-weight="normal" text-anchor="start" fill="#eadcf5" >high = unmuted (H3L = H)</text>
-<text x="110" y="515" font-size="16" font-weight="bold" text-anchor="start" fill="#111" >Edge-header pin use</text>
-<text x="110" y="539" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >GPIO18 = I2S WS (LRCK in)</text>
-<text x="110" y="560" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >GPIO17 = I2S BCLK (in)</text>
-<text x="110" y="581" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >GPIO3 = I2S DIN (from ADC)</text>
-<text x="110" y="602" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >GPIO2 = I2S DOUT (to DAC)</text>
-<text x="110" y="623" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >3.3 V out (to DAC VIN)</text>
-<text x="110" y="644" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >Ground</text>
-<text x="110" y="665" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >5 V = USB VBUS only</text>
-<text x="110" y="692" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >SCL (10) / SDA (11): PCF8574 expander (shared I2C bus)</text>
-<text x="110" y="713" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >RX (44): PCF8574 INT.  TX: leave free</text>
-<rect x="110" y="760" width="150" height="60" rx="8" fill="#eee" stroke="#555" stroke-width="2"/>
-<text x="185" y="795" font-size="15" font-weight="bold" text-anchor="middle" fill="#111" >Guitar</text>
-<rect x="300" y="760" width="190" height="60" rx="8" fill="#fff3d6" stroke="#b8860b" stroke-width="2"/>
-<text x="395" y="787" font-size="14" font-weight="bold" text-anchor="middle" fill="#111" >Buffer / preamp</text>
-<text x="395" y="805" font-size="12" font-weight="normal" text-anchor="middle" fill="#111" >1 M input, line out</text>
-<polyline points="260,790 300,790" fill="none" stroke="#555" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-<polyline points="490,790 530,790 530,740 60,740 60,440 130,440" fill="none" stroke="#555" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="70" y="732" font-size="12" font-weight="normal" text-anchor="start" fill="#444" >TRS or TS cable, guitar on the tip (left channel)</text>
+<rect x="215" y="560" width="225" height="90" rx="8" fill="#fde3e3" stroke="#a33" stroke-width="2"/>
+<text x="320" y="586" font-size="13" font-weight="bold" text-anchor="middle" fill="#111" >5 V boost module</text>
+<text x="320" y="603" font-size="11" font-weight="normal" text-anchor="middle" fill="#111" >Pololu U1V11F5 or similar</text>
+<text x="320" y="618" font-size="11" font-weight="normal" text-anchor="middle" fill="#111" >in 3.3 V, out 5.0 V</text>
+<circle cx="440" cy="585" r="6" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="430" y="589" font-size="11" font-weight="bold" text-anchor="end" fill="#111" >GND</text>
+<circle cx="440" cy="625" r="6" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="430" y="629" font-size="11" font-weight="bold" text-anchor="end" fill="#111" >VIN</text>
+<circle cx="215" cy="605" r="6" fill="#fff" stroke="#222" stroke-width="2"/>
+<text x="225" y="609" font-size="11" font-weight="bold" text-anchor="start" fill="#111" >VOUT</text>
+<circle cx="455" cy="496" r="6" fill="#222" stroke="#222" stroke-width="1"/>
+<polyline points="455,496 455,585 440,585" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="580,625 440,625" fill="none" stroke="#f0a500" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="580" cy="625" r="6" fill="#f0a500" stroke="#222" stroke-width="1"/>
+<polyline points="215,605 90,605 90,500 440,500 440,260 388,260" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="90" cy="605" r="6" fill="#d62728" stroke="#222" stroke-width="1"/>
+<text x="100" y="520" font-size="11" font-weight="bold" text-anchor="start" fill="#a00" >5 V from the boost, not the board 5V pin</text>
+<rect x="40" y="668" width="495" height="545" rx="10" fill="#fffdf5" stroke="#b8860b" stroke-width="2"/>
+<text x="52" y="690" font-size="13" font-weight="bold" text-anchor="start" fill="#7a5a00" >Guitar preamp: 1 M input buffer, x1 or x2, on the 5 V rail</text>
+<text x="52" y="707" font-size="10" font-weight="normal" text-anchor="start" fill="#7a5a00" >All ground symbols join the ground wire to the ADC jack sleeve and board G.</text>
+<polyline points="90,605 90,760 100,760" fill="none" stroke="#d62728" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="100,760 116.0,760" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="144.0,760 160,760" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="116.0" y="754" width="28" height="12" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="130.0" y="749" font-size="10" font-weight="bold" text-anchor="middle" fill="#111" >R10 47R</text>
+<circle cx="160" cy="760" r="3.5" fill="#333"/>
+<polyline points="160,760 375,760" fill="none" stroke="#d62728" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="160,760 160,783.5" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="160,791.5 160,815" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="151,783.5 169,783.5" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="151,791.5 169,791.5" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="173" y="791.5" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >C7 100u</text>
+<text x="146" y="781.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#a00" >+</text>
+<polyline points="160,815 160,823" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="151,823 169,823" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="154,826 166,826" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="157,829 163,829" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="185" y="752" font-size="10" font-weight="bold" text-anchor="start" fill="#a00" >+5 V filtered</text>
+<circle cx="250" cy="760" r="3.5" fill="#333"/>
+<polyline points="250,760 250,791.0" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="250,819.0 250,850" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="244" y="791.0" width="12" height="28" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="260" y="809.0" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >R4 100k</text>
+<circle cx="250" cy="860" r="3.5" fill="#333"/>
+<polyline points="250,850 250,860" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="250,860 250,868" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="250,868 250,876.0" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="250,904.0 250,912" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="244" y="876.0" width="12" height="28" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="260" y="894.0" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >R5 100k</text>
+<polyline points="250,912 250,920" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="241,920 259,920" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="244,923 256,923" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="247,926 253,926" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="250,860 330,860" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="330" cy="860" r="3.5" fill="#333"/>
+<polyline points="330,860 330,878.5" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="330,886.5 330,905" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="321,878.5 339,878.5" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="321,886.5 339,886.5" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="343" y="886.5" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >C3 10u</text>
+<text x="316" y="876.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#a00" >+</text>
+<polyline points="330,905 330,913" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="321,913 339,913" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="324,916 336,916" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="327,919 333,919" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="215,860 250,860" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="120" y="872" font-size="10" font-weight="bold" text-anchor="start" fill="#555" >bias 2.5 V</text>
+<rect x="50" y="942" width="42" height="36" rx="4" fill="#ddd" stroke="#333" stroke-width="2"/>
+<text x="71" y="964" font-size="11" font-weight="bold" text-anchor="middle" fill="#111" >IN</text>
+<text x="50" y="922" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >1/4&quot; mono jack</text>
+<text x="50" y="935" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >tip = guitar</text>
+<polyline points="92,960 130,960" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="130" cy="960" r="3.5" fill="#333"/>
+<polyline points="71,978 71,1022" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="71,1022 71,1030" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="62,1030 80,1030" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="65,1033 77,1033" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="68,1036 74,1036" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="130,960 130,986.0" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="130,1014.0 130,1040" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="124" y="986.0" width="12" height="28" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="140" y="1004.0" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >R1 10M</text>
+<polyline points="130,1040 130,1048" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="121,1048 139,1048" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="124,1051 136,1051" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="127,1054 133,1054" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="130,960 161.0,960" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="169.0,960 200,960" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="161.0,951 161.0,969" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="169.0,951 169.0,969" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="165.0" y="946" font-size="10" font-weight="bold" text-anchor="middle" fill="#111" >C1 47n film</text>
+<circle cx="215" cy="960" r="3.5" fill="#333"/>
+<polyline points="200,960 215,960" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="215,860 215,896.0" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="215,924.0 215,960" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="209" y="896.0" width="12" height="28" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="205" y="914.0" font-size="10" font-weight="bold" text-anchor="end" fill="#111" >R2 1M</text>
+<polyline points="215,960 229.5,960" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="257.5,960 272,960" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="229.5" y="954" width="28" height="12" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="243.5" y="949" font-size="10" font-weight="bold" text-anchor="middle" fill="#111" >R3 1k</text>
+<circle cx="272" cy="960" r="3.5" fill="#333"/>
+<polyline points="272,960 310,960" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="272,960 272,981.0" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="272,989.0 272,1010" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="263,981.0 281,981.0" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="263,989.0 281,989.0" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="259" y="989.0" font-size="10" font-weight="bold" text-anchor="end" fill="#111" >C2 100p</text>
+<polyline points="272,1010 272,1018" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="263,1018 281,1018" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="266,1021 278,1021" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="269,1024 275,1024" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polygon points="310,935 310,1025 395,980" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="316" y="965" font-size="13" font-weight="bold" text-anchor="start" fill="#111" >+</text>
+<text x="317" y="1005" font-size="15" font-weight="bold" text-anchor="start" fill="#111" >-</text>
+<text x="336" y="984" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >U1A</text>
+<text x="306" y="953" font-size="9" font-weight="normal" text-anchor="end" fill="#111" >3</text>
+<text x="306" y="995" font-size="9" font-weight="normal" text-anchor="end" fill="#111" >2</text>
+<text x="400" y="973" font-size="9" font-weight="normal" text-anchor="start" fill="#111" >1</text>
+<text x="355" y="953" font-size="9" font-weight="normal" text-anchor="start" fill="#111" >8</text>
+<text x="355" y="1015" font-size="9" font-weight="normal" text-anchor="start" fill="#111" >4</text>
+<polyline points="350,957 350,760" fill="none" stroke="#d62728" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="350" cy="760" r="3.5" fill="#333"/>
+<polyline points="350,1003 350,1020" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="350,1020 350,1028" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="341,1028 359,1028" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="344,1031 356,1031" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="347,1034 353,1034" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="375" cy="760" r="3.5" fill="#333"/>
+<polyline points="375,760 375,783.5" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="375,791.5 375,815" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="366,783.5 384,783.5" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="366,791.5 384,791.5" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="388" y="791.5" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >C8 100n</text>
+<polyline points="375,815 375,823" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="366,823 384,823" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="369,826 381,826" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="372,829 378,829" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="310,1000 300,1000 300,1102" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="395,980 420,980 420,1088" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="420" cy="980" r="3.5" fill="#333"/>
+<circle cx="300" cy="1062" r="3.5" fill="#333"/>
+<circle cx="420" cy="1062" r="3.5" fill="#333"/>
+<polyline points="300,1062 346.0,1062" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="374.0,1062 420,1062" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="346.0" y="1056" width="28" height="12" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="360.0" y="1051" font-size="10" font-weight="bold" text-anchor="middle" fill="#111" >R6 10k</text>
+<polyline points="300,1088 356.0,1088" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="364.0,1088 420,1088" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="356.0,1079 356.0,1097" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="364.0,1079 364.0,1097" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="360.0" y="1110" font-size="10" font-weight="bold" text-anchor="middle" fill="#111" >C4 100p</text>
+<circle cx="300" cy="1088" r="3.5" fill="#333"/>
+<circle cx="300" cy="1104" r="3" fill="#fff" stroke="#333" stroke-width="2"/><circle cx="300" cy="1118" r="3" fill="#fff" stroke="#333" stroke-width="2"/>
+<polyline points="292,1098 292,1124" fill="none" stroke="#2c7be5" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="282" y="1108" font-size="10" font-weight="bold" text-anchor="end" fill="#111" >J1 gain jumper</text>
+<text x="282" y="1121" font-size="9" font-weight="normal" text-anchor="end" fill="#111" >open = x1, closed = x2</text>
+<polyline points="300,1121 300,1127.5" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="300,1155.5 300,1162" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="294" y="1127.5" width="12" height="28" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="310" y="1145.5" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >R7 10k</text>
+<polyline points="300,1162 300,1171.0" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="300,1179.0 300,1188" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="291,1171.0 309,1171.0" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="291,1179.0 309,1179.0" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="313" y="1179.0" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >C5 10u</text>
+<text x="286" y="1169.0" font-size="11" font-weight="bold" text-anchor="middle" fill="#a00" >+</text>
+<polyline points="300,1188 300,1196" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="291,1196 309,1196" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="294,1199 306,1199" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="297,1202 303,1202" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="420,980 441.0,980" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="449.0,980 470,980" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="441.0,971 441.0,989" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="449.0,971 449.0,989" fill="none" stroke="#333" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="445.0" y="966" font-size="10" font-weight="bold" text-anchor="middle" fill="#111" >C6 10u</text>
+<text x="434.0" y="996" font-size="11" font-weight="bold" text-anchor="middle" fill="#a00" >+</text>
+<circle cx="470" cy="980" r="3.5" fill="#333"/>
+<polyline points="470,980 470,1000.0" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="470,1028.0 470,1048" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="464" y="1000.0" width="12" height="28" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="480" y="1018.0" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >R8 100k</text>
+<polyline points="470,980 482.0,980" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="510.0,980 522,980" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="482.0" y="974" width="28" height="12" rx="2" fill="#fff" stroke="#333" stroke-width="2"/>
+<text x="496.0" y="969" font-size="10" font-weight="bold" text-anchor="middle" fill="#111" >R9 100R</text>
+<circle cx="522" cy="980" r="3.5" fill="#333"/>
+<text x="355" y="1132" font-size="10" font-weight="bold" text-anchor="start" fill="#111" >U1 = MCP6022, DIP-8</text>
+<text x="355" y="1145" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >(MCP6002 also works)</text>
+<text x="355" y="1158" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >Pin 8 +5 V, pin 4 GND</text>
+<text x="355" y="1171" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >U1B unused:</text>
+<text x="355" y="1184" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >pin 5 to bias,</text>
+<text x="355" y="1197" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >pin 6 to pin 7</text>
+<polyline points="522,980 522,1236 14,1236 14,440 130,440" fill="none" stroke="#555" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="470,1048 470,1222 26,1222 26,452 130,452" fill="none" stroke="#222" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="470" cy="1048" r="3.5" fill="#333"/>
+<text x="60" y="1252" font-size="11" font-weight="normal" text-anchor="start" fill="#444" >3.5 mm cable to the ADC IN: signal on the tip, ground on the sleeve</text>
 <rect x="1250" y="620" width="160" height="60" rx="8" fill="#eee" stroke="#555" stroke-width="2"/>
 <text x="1330" y="646" font-size="14" font-weight="bold" text-anchor="middle" fill="#111" >Amp return /</text>
 <text x="1330" y="664" font-size="14" font-weight="bold" text-anchor="middle" fill="#111" >headphones</text>
@@ -238,40 +417,45 @@
 <text x="1186" y="1028" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >- 2 x rotary encoder boards (CLK DT SW + GND)</text>
 <text x="1186" y="1049" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >- Momentary footswitch (normally open)</text>
 <text x="1186" y="1070" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >- MakerFocus 1S LiPo 3000 mAh</text>
-<text x="1186" y="1091" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >- Guitar buffer / preamp (passive guitars)</text>
-<text x="1186" y="1112" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >- 5 V boost module (only for battery use)</text>
+<text x="1186" y="1091" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >- Preamp parts: see the list below</text>
+<text x="1186" y="1112" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >- 5 V boost module (Pololu U1V11F5)</text>
 <text x="1186" y="1133" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >- Jumper wires; 3.5 mm in and out cables</text>
-<rect x="30" y="1200" width="990" height="200" rx="10" fill="#fff0f0" stroke="#c0392b" stroke-width="2"/>
-<text x="48" y="1228" font-size="16" font-weight="bold" text-anchor="start" fill="#a40000" >Check before power-up</text>
-<text x="48" y="1252" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >1. LiPo polarity: these plugs are not standardised. Measure the plug with a meter. Red/+ must land on the board pin marked +.</text>
-<text x="48" y="1271" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   If it is reversed, swap the two crimp pins in the housing (lift the tabs). Never plug the LiPo into the RTC socket.</text>
-<text x="48" y="1290" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >2. The ADC module wants 5 V on VCC. The board’s 5V pin is USB VBUS only, so on battery the ADC is unpowered:</text>
-<text x="48" y="1309" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   add a small 5 V boost (fed from 3V3 or the battery) for battery use. Keep its ground at the board’s G pin.</text>
-<text x="48" y="1328" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >3. The ADC is line level (about 10 k input). A passive guitar needs a buffer or preamp in front of it.</text>
-<text x="48" y="1347" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >4. The DAC line out (about 2 V rms) is hotter than a guitar: use an amp’s effects return, a line input or headphones.</text>
-<text x="48" y="1366" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >5. Power the PCF8574 and both encoder boards from 3V3, never 5V, so nothing pulls an ESP32 pin above 3.3 V.</text>
-<text x="48" y="1385" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >6. The battery gauge needs no wiring: the board measures its own battery on GPIO1.</text>
-<text x="1040" y="1200" font-size="15" font-weight="bold" text-anchor="start" fill="#111" >Wire colours</text>
-<polyline points="1040,1218 1070,1218" fill="none" stroke="#e0a030" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1223" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >Encoder / stomp signals to PCF8574</text>
-<polyline points="1040,1235 1070,1235" fill="none" stroke="#e67e22" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1240" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >BCLK  ADC BICK -&gt; GPIO17 -&gt; DAC BCK</text>
-<polyline points="1040,1252 1070,1252" fill="none" stroke="#8e44ad" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1257" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >WS  ADC LRCK -&gt; GPIO18 -&gt; DAC LCK</text>
-<polyline points="1040,1269 1070,1269" fill="none" stroke="#27ae60" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1274" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >ADC DATA -&gt; GPIO3</text>
-<polyline points="1040,1286 1070,1286" fill="none" stroke="#2c7be5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1291" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >GPIO2 -&gt; DAC DIN</text>
-<polyline points="1040,1303 1070,1303" fill="none" stroke="#d62728" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1308" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >5 V</text>
-<polyline points="1040,1320 1070,1320" fill="none" stroke="#f0a500" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1325" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >3.3 V</text>
-<polyline points="1040,1337 1070,1337" fill="none" stroke="#222" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1342" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >Ground</text>
-<polyline points="1040,1354 1070,1354" fill="none" stroke="#16a085" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1359" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >I2C SCL (GPIO10) to PCF8574</text>
-<polyline points="1040,1371 1070,1371" fill="none" stroke="#c0398f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1376" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >I2C SDA (GPIO11) to PCF8574</text>
-<polyline points="1040,1388 1070,1388" fill="none" stroke="#7f8c8d" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-<text x="1080" y="1393" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >PCF8574 INT -&gt; RX (GPIO44)</text>
+<rect x="30" y="1275" width="990" height="190" rx="10" fill="#fff0f0" stroke="#c0392b" stroke-width="2"/>
+<text x="48" y="1303" font-size="16" font-weight="bold" text-anchor="start" fill="#a40000" >Check before power-up</text>
+<text x="48" y="1327" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >1. LiPo polarity: these plugs are not standardised. Measure the plug with a meter. Red/+ must land on the board pin marked +.</text>
+<text x="48" y="1346" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   If it is reversed, swap the two crimp pins in the housing (lift the tabs). Never plug the LiPo into the RTC socket.</text>
+<text x="48" y="1365" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >2. The ADC and the preamp run from the 5 V boost, fed by the board’s 3V3, so the board’s power key turns them off too.</text>
+<text x="48" y="1384" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >   Never connect the boost output to the board’s 5V pin: that is USB VBUS and would back-feed the USB port.</text>
+<text x="48" y="1403" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >3. The preamp gives the guitar the 1 M load it expects (the ADC input is only ~10 k). Start with J1 open (x1); close it for weak pickups.</text>
+<text x="48" y="1422" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >4. The DAC line out (about 2 V rms) is hotter than a guitar: use an amp’s effects return, a line input or headphones.</text>
+<text x="48" y="1441" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >5. Power the PCF8574 and both encoder boards from 3V3, never 5V, so nothing pulls an ESP32 pin above 3.3 V.</text>
+<text x="48" y="1460" font-size="13" font-weight="normal" text-anchor="start" fill="#111" >6. The battery gauge needs no wiring: the board measures its own battery on GPIO1.</text>
+<text x="1040" y="1275" font-size="15" font-weight="bold" text-anchor="start" fill="#111" >Wire colours</text>
+<polyline points="1040,1293 1070,1293" fill="none" stroke="#e0a030" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1298" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >Encoder / stomp signals to PCF8574</text>
+<polyline points="1040,1310 1070,1310" fill="none" stroke="#e67e22" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1315" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >BCLK  ADC BICK -&gt; GPIO17 -&gt; DAC BCK</text>
+<polyline points="1040,1327 1070,1327" fill="none" stroke="#8e44ad" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1332" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >WS  ADC LRCK -&gt; GPIO18 -&gt; DAC LCK</text>
+<polyline points="1040,1344 1070,1344" fill="none" stroke="#27ae60" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1349" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >ADC DATA -&gt; GPIO3</text>
+<polyline points="1040,1361 1070,1361" fill="none" stroke="#2c7be5" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1366" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >GPIO2 -&gt; DAC DIN</text>
+<polyline points="1040,1378 1070,1378" fill="none" stroke="#d62728" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1383" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >5 V</text>
+<polyline points="1040,1395 1070,1395" fill="none" stroke="#f0a500" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1400" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >3.3 V</text>
+<polyline points="1040,1412 1070,1412" fill="none" stroke="#222" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1417" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >Ground</text>
+<polyline points="1040,1429 1070,1429" fill="none" stroke="#16a085" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1434" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >I2C SCL (GPIO10) to PCF8574</text>
+<polyline points="1040,1446 1070,1446" fill="none" stroke="#c0398f" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1451" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >I2C SDA (GPIO11) to PCF8574</text>
+<polyline points="1040,1463 1070,1463" fill="none" stroke="#7f8c8d" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="1080" y="1468" font-size="12" font-weight="normal" text-anchor="start" fill="#111" >PCF8574 INT -&gt; RX (GPIO44)</text>
+<rect x="1040" y="1475" width="430" height="74" rx="8" fill="#fffdf5" stroke="#b8860b" stroke-width="2"/>
+<text x="1052" y="1493" font-size="12" font-weight="bold" text-anchor="start" fill="#111" >Preamp parts</text>
+<text x="1052" y="1510" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >U1 MCP6022 + DIP-8 socket   R1 10M   R2 1M   R3 1k   R4 R5 100k   R6 R7 10k</text>
+<text x="1052" y="1525" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >R8 100k   R9 100R   R10 47R   C1 47n film   C2 C4 100p C0G   C8 100n</text>
+<text x="1052" y="1540" font-size="10" font-weight="normal" text-anchor="start" fill="#111" >C3 C5 C6 10u 16 V   C7 100u 16 V   J1 2-pin header + jumper   1/4&quot; jack</text>
 </svg>
