@@ -8,7 +8,9 @@ export class Setup extends Component {
     return (
       <div>
         <Header title="Setup" subtitle="" />
-        <div class="screen-caption">Wi-Fi and BLE are off</div>
+        <div class="screen-caption">
+          {store.battery ? `${store.battery} / radios off` : 'Wi-Fi and BLE are off'}
+        </div>
         {store.speakerAvailable && (
           <button class="wide first" onClick={() => store.toggleSpeaker()}>
             Internal speaker: {store.speakerEnabled ? 'On' : 'Off'}
@@ -31,7 +33,9 @@ export class Maintenance extends Component {
         <div class="header centered-title">
           <span>Maintenance</span>
         </div>
-        <div class="screen-caption">Audio stopped / Wi-Fi + BLE</div>
+        <div class="screen-caption">
+          {store.battery ? `Audio stopped / ${store.battery}` : 'Audio stopped / Wi-Fi + BLE'}
+        </div>
         <div class="network-name">{store.network}</div>
         <div class="network-address">{store.address}</div>
         <button class="wide third" onClick={() => store.command(13)}>

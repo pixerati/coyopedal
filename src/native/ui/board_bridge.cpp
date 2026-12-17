@@ -22,6 +22,7 @@
 
 #include "controls.h"
 #include "internal_speaker.h"
+#include "power.h"
 #include "ui/tree_inspection.h"
 
 // The engine's live device pixel ratio (engine/ui/style.cpp). Declared rather
@@ -469,6 +470,16 @@ void pbSet(double key, double value) {
 std::string pbLabel(double kind, double index) {
     if (static_cast<int>(kind) == 21)
         return internal_speaker_status();
+    if (static_cast<int>(kind) == 24) {
+        // A board gauge (AXP2101) or a divider estimate (LCD 1.69); empty on
+        // boards that report no battery.
+        const int percent = gea::platform::power::Power::batteryPercent();
+        if (percent < 0)
+            return "";
+        char text[24];
+        std::snprintf(text, sizeof text, "Battery %d%%", percent);
+        return text;
+    }
     const unsigned i = static_cast<unsigned>(index);
     switch (static_cast<int>(kind)) {
     case 22: {

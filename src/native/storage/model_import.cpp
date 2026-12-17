@@ -29,19 +29,6 @@ bool prepare_import(std::uint8_t* data, Model::TuningReport& report, char* error
     return Model::prepare_tuned(data, Model::kFileSize, data + Model::kFileSize, options, report,
                                 error, capacity);
 }
-void tuning_headers(httpd_req_t* r, const Model::TuningReport& report, char (&value)[256]) {
-    std::snprintf(
-        value, sizeof value,
-        "{\"trials\":%u,\"invalid_candidates\":%u,\"peak_dbfs\":%.6f,\"baseline_peak_dbfs\":%.6f,"
-        "\"measured_ranges\":%s,\"float_block\":%u,\"native_split\":%u,\"parallel_float\":%s}",
-        unsigned(report.trials), unsigned(report.invalid_candidates),
-        20.0 * std::log10(std::max(report.peak, 1.0e-30)),
-        20.0 * std::log10(std::max(report.baseline_peak, 1.0e-30)),
-        report.measured_residual ? "true" : "false", unsigned(report.float_block_frames),
-        unsigned(report.native_split_layer), report.parallel_float ? "true" : "false");
-    httpd_resp_set_hdr(r, "X-CoyoPedal-Tuning", value);
-}
-
 // Immutable, independently committed slots. A power cut while writing a new
 // slot cannot erase the index or payload of an existing imported model.
 constexpr unsigned kSector = 4096, kSlot = 13 * kSector, kHeader = 128;
@@ -155,34 +142,160 @@ extern "C" void coyopedal_s3_read_imported_models() {
     }
 }
 
-esp_err_t coyopedal_model_import(httpd_req_t* r) {
-    char id[24]{};
-    if (!get_id(r, id))
-        return fail(r, "400 Bad Request", "id must be 1-23 ASCII letters, digits, - or _\n");
-    for (unsigned i = 0; i < coyopedal_model_count; ++i)
-        if (!std::strcmp(coyopedal_models[i].id, id))
-            return fail(r, "409 Conflict", "model id already exists in library\n");
-    const bool raw = r->content_len == Model::kFileSize;
-    if (!raw && r->content_len != Model::kPreparedFileSize)
-        return fail(r, "400 Bad Request", "expected raw or prepared A2-Full NAMB\n");
+namespace {
+struct EraseJob {
+    const esp_partition_t* partition;
+    unsigned slot;
+    SemaphoreHandle_t done;
+    bool ok = false;
+};
+void erase_header(void* argument) {
+    auto* j = static_cast<EraseJob*>(argument);
+    // The header lives in the slot's first sector; erasing it is what makes
+    // the slot free. Internal stack for the same reason as write_slot.
+    j->ok = esp_partition_erase_range(j->partition, j->slot, kSector) == ESP_OK;
+    xSemaphoreGive(j->done);
+    vTaskDelete(nullptr);
+}
+bool valid_id(const char* id) {
+    if (!id || !id[0] || std::strlen(id) >= COYOPEDAL_MODEL_ID_MAX)
+        return false;
+    for (const char* c = id; *c; ++c)
+        if (!std::isalnum(static_cast<unsigned char>(*c)) && *c != '-' && *c != '_')
+            return false;
+    return true;
+}
+} // namespace
+
+std::size_t coyopedal_model_raw_bytes() {
+    return Model::kFileSize;
+}
+std::size_t coyopedal_model_staging_bytes() {
+    return Model::kPreparedFileSize;
+}
+
+unsigned coyopedal_user_models_list(coyopedal_stored_model_t* out, unsigned capacity,
+                                    unsigned* slots) {
+    if (slots)
+        *slots = 0;
     const auto* p = partition();
     if (!p)
-        return fail(r, "503 Service Unavailable", "no user_models partition\n");
+        return 0;
+    if (slots)
+        *slots = p->size / kSlot;
     std::array<std::uint8_t, kHeader> h{};
-    if (esp_partition_read(p, 0, h.data(), h.size()) != ESP_OK)
-        return fail(r, "500 Internal Server Error", "cannot read model storage\n");
+    unsigned count = 0;
+    for (unsigned at = 0; at + kSlot <= p->size && count < capacity; at += kSlot) {
+        if (esp_partition_read(p, at, h.data(), h.size()) != ESP_OK || !valid_header(h.data()))
+            continue;
+        auto& m = out[count++];
+        m = {};
+        std::memcpy(m.id, h.data() + 12, sizeof m.id - 1);
+        std::memcpy(m.name, h.data() + 36, sizeof m.name - 1);
+        m.slot = at / kSlot;
+    }
+    return count;
+}
+
+int coyopedal_model_store(std::uint8_t* data, std::size_t length, const char* id, const char* name,
+                          char* message, std::size_t capacity) {
+    auto reply = [&](int status, const char* text) {
+        std::snprintf(message, capacity, "%s", text);
+        return status;
+    };
+    if (!valid_id(id))
+        return reply(400, "id must be 1-23 ASCII letters, digits, - or _");
+    for (unsigned i = 0; i < coyopedal_model_count; ++i)
+        if (!std::strcmp(coyopedal_models[i].id, id))
+            return reply(409, "model id already exists in library");
+    const bool raw = length == Model::kFileSize;
+    if (!raw && length != Model::kPreparedFileSize)
+        return reply(400, "expected raw or prepared A2-Full NAMB");
+    const auto* p = partition();
+    if (!p)
+        return reply(503, "no user_models partition");
+    std::array<std::uint8_t, kHeader> h{};
     unsigned slot = p->size;
     for (unsigned at = 0; at + kSlot <= p->size; at += kSlot) {
         if (esp_partition_read(p, at, h.data(), h.size()) != ESP_OK)
-            return fail(r, "500 Internal Server Error", "cannot read model slot\n");
+            return reply(500, "cannot read model slot");
         if (valid_header(h.data())) {
             if (!std::strcmp(reinterpret_cast<char*>(h.data() + 12), id))
-                return fail(r, "409 Conflict", "model id already imported\n");
+                return reply(409, "model id already imported");
         } else if (slot == p->size)
             slot = at;
     }
     if (slot == p->size)
-        return fail(r, "409 Conflict", "user model storage full (9 slots)\n");
+        return reply(409, "user model storage is full; delete a model first");
+    if (!raw && !Model::validate_prepared(data, length))
+        return reply(422, "invalid prepared model checksum or version");
+    if (!usb_audio_begin_model_update())
+        return reply(409, "audio pipeline busy");
+    struct Resume {
+        ~Resume() {
+            usb_audio_end_model_update();
+        }
+    } resume;
+    char error[128]{};
+    const auto start = esp_timer_get_time();
+    Model::TuningReport tuning;
+    if (raw && !prepare_import(data, tuning, error, sizeof error))
+        return reply(422, error);
+    if (!Model::validate_prepared(data, Model::kPreparedFileSize))
+        return reply(422, "invalid prepared parameters");
+    const double seconds = (esp_timer_get_time() - start) / 1000000.0;
+    h.fill(0);
+    std::memcpy(h.data(), "TSM1", 4);
+    put(h.data() + 4, Model::kPreparedFileSize);
+    put(h.data() + 8, esp_crc32_le(0, data, Model::kPreparedFileSize));
+    std::strncpy(reinterpret_cast<char*>(h.data() + 12), id, 23);
+    char label[32]{};
+    std::snprintf(label, sizeof label, "%s", name && name[0] ? name : id);
+    std::memcpy(h.data() + 36, label, sizeof label);
+    put(h.data() + 124, esp_crc32_le(0, h.data(), 124));
+    if (!commit_slot(p, slot, data, h.data()))
+        return reply(500, "model flash write/verification failed");
+    std::snprintf(message, capacity,
+                  "{\"id\":\"%s\",\"stored\":true,\"method\":\"%s\",\"conversion_seconds\":%.6f,"
+                  "\"bytes\":%u,\"reboot_to_refresh_library\":true}",
+                  id, raw ? "device-sweep-tuned" : "prepared", seconds,
+                  unsigned(Model::kPreparedFileSize));
+    return 200;
+}
+
+int coyopedal_model_delete(const char* id) {
+    if (!valid_id(id))
+        return 400;
+    const auto* p = partition();
+    if (!p)
+        return 404;
+    std::array<std::uint8_t, kHeader> h{};
+    for (unsigned at = 0; at + kSlot <= p->size; at += kSlot) {
+        if (esp_partition_read(p, at, h.data(), h.size()) != ESP_OK || !valid_header(h.data()) ||
+            std::strcmp(reinterpret_cast<char*>(h.data() + 12), id))
+            continue;
+        auto done = xSemaphoreCreateBinary();
+        if (!done)
+            return 503;
+        EraseJob job{p, at, done};
+        if (xTaskCreatePinnedToCore(erase_header, "model_erase", 4096, &job, 5, nullptr, 0) !=
+            pdPASS) {
+            vSemaphoreDelete(done);
+            return 503;
+        }
+        xSemaphoreTake(done, portMAX_DELAY);
+        vSemaphoreDelete(done);
+        return job.ok ? 200 : 500;
+    }
+    return 404;
+}
+
+esp_err_t coyopedal_model_import(httpd_req_t* r) {
+    char id[24]{};
+    if (!get_id(r, id))
+        return fail(r, "400 Bad Request", "id must be 1-23 ASCII letters, digits, - or _\n");
+    if (r->content_len != Model::kFileSize && r->content_len != Model::kPreparedFileSize)
+        return fail(r, "400 Bad Request", "expected raw or prepared A2-Full NAMB\n");
     Buffer data(static_cast<std::uint8_t*>(
         heap_caps_malloc(Model::kPreparedFileSize, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT)));
     if (!data)
@@ -194,47 +307,25 @@ esp_err_t coyopedal_model_import(httpd_req_t* r) {
             return fail(r, "400 Bad Request", "incomplete upload\n");
         at += got;
     }
-    if (!raw && !Model::validate_prepared(data.get(), r->content_len))
-        return fail(r, "422 Unprocessable Entity", "invalid prepared model checksum or version\n");
-    if (!usb_audio_begin_model_update())
-        return fail(r, "409 Conflict", "audio pipeline busy\n");
-    struct Resume {
-        ~Resume() {
-            usb_audio_end_model_update();
-        }
-    } resume;
-    char error[128]{};
-    const auto start = esp_timer_get_time();
-    Model::TuningReport tuning;
-    if (raw && !prepare_import(data.get(), tuning, error, sizeof error))
-        return fail(r, "422 Unprocessable Entity", error);
-    if (!Model::validate_prepared(data.get(), Model::kPreparedFileSize))
-        return fail(r, "422 Unprocessable Entity", "invalid prepared parameters\n");
-    const double seconds = (esp_timer_get_time() - start) / 1000000.0;
-    h.fill(0);
-    std::memcpy(h.data(), "TSM1", 4);
-    put(h.data() + 4, Model::kPreparedFileSize);
-    put(h.data() + 8, esp_crc32_le(0, data.get(), Model::kPreparedFileSize));
-    std::memcpy(h.data() + 12, id, sizeof id);
     char name[32]{};
-    if (httpd_req_get_hdr_value_str(r, "X-Model-Name", name, sizeof name) != ESP_OK || !name[0])
-        std::snprintf(name, sizeof name, "%s", id);
-    std::memcpy(h.data() + 36, name, sizeof name);
-    put(h.data() + 124, esp_crc32_le(0, h.data(), 124));
-    const bool wrote = commit_slot(p, slot, data.get(), h.data());
-    if (!wrote)
-        return fail(r, "500 Internal Server Error", "model flash write/verification failed\n");
-    char response[256];
-    std::snprintf(response, sizeof response,
-                  "{\"id\":\"%s\",\"stored\":true,\"method\":\"%s\",\"conversion_seconds\":%.6f,"
-                  "\"bytes\":%u,\"reboot_to_refresh_library\":true}\n",
-                  id, raw ? "device-sweep-tuned" : "prepared", seconds,
-                  unsigned(Model::kPreparedFileSize));
-    char tuning_header[256]{};
-    if (raw)
-        tuning_headers(r, tuning, tuning_header);
+    (void)httpd_req_get_hdr_value_str(r, "X-Model-Name", name, sizeof name);
+    char message[256]{};
+    const int status =
+        coyopedal_model_store(data.get(), r->content_len, id, name, message, sizeof message);
+    if (status != 200) {
+        char line[160];
+        std::snprintf(line, sizeof line, "%s\n", message);
+        return fail(r,
+                    status == 400   ? "400 Bad Request"
+                    : status == 409 ? "409 Conflict"
+                    : status == 422 ? "422 Unprocessable Entity"
+                    : status == 503 ? "503 Service Unavailable"
+                                    : "500 Internal Server Error",
+                    line);
+    }
     httpd_resp_set_type(r, "application/json");
-    return httpd_resp_sendstr(r, response);
+    std::strncat(message, "\n", sizeof message - std::strlen(message) - 1);
+    return httpd_resp_sendstr(r, message);
 }
 
 esp_err_t coyopedal_model_download(httpd_req_t* r) {

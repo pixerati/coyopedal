@@ -448,7 +448,8 @@
               "COYOPEDAL_I2S_BCLK_GPIO": 17,
               "COYOPEDAL_I2S_WS_GPIO": 18,
               "COYOPEDAL_I2S_DIN_GPIO": 3,
-              "COYOPEDAL_I2S_DOUT_GPIO": 2
+              "COYOPEDAL_I2S_DOUT_GPIO": 2,
+              "COYOPEDAL_MODEL_PORTAL": 1
             }
           }
         }
@@ -466,6 +467,7 @@
       "src/native/ui/board_bridge.cpp",
       "src/native/ui/controls.c",
       "src/native/services/remote_service.cpp",
+      "src/native/services/model_portal.cpp",
       "src/native/services/ble_discovery.cpp",
       "src/native/services/network_thread.c",
       "src/native/storage/model_import.cpp",

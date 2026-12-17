@@ -69,6 +69,13 @@ housing (lift each latch tab with a needle) rather than forcing it.
 On battery, the board stays on because the firmware drives SYS_EN (GPIO41) high
 at boot. Hold **PWR** for two seconds to switch off.
 
+The charge level shows on the Setup and Maintenance screens ("Battery 78%").
+It is an estimate from the battery voltage on BAT_ADC (GPIO1, 3.3 V empty to
+4.2 V full), so it sags under load and reads near 100% while USB is charging.
+The charger's status pin is not wired to the ESP32, so charging is not shown.
+For a true fuel gauge, a MAX17048 breakout on the I2C pins (SCL 10, SDA 11)
+is the accurate upgrade.
+
 ## Controls
 
 The 1.69 has BOOT, PWR and RESET buttons and the touchscreen. **BOOT** is the
@@ -77,6 +84,26 @@ maintenance mode. The UI runs in landscape (280 × 240).
 
 There is no SD card slot, so captures come from the factory set, or are
 uploaded over Wi-Fi in maintenance mode.
+
+## Managing NAM models over Wi-Fi
+
+1. Hold **BOOT** for 1.5 s (or tap Setup, then Maintenance mode). Audio stops,
+   the pedal restarts, and the screen shows a network name like
+   `CoyoPedal-3A7F`.
+2. Join that network from a phone or laptop. It is open (no password) and only
+   exists in maintenance mode. Most devices pop up the model manager on their
+   own; otherwise open `http://192.168.4.1`.
+3. Tap **Add NAM models** and pick `.nam` files (several at once is fine).
+   Each one is uploaded, converted and tuned on the pedal, then saved to its
+   own slot. Standard A2-Full ("WaveNet standard") captures are supported;
+   other architectures are rejected with a message. `.namb` files also work.
+4. Delete a model with **Delete**, then **Confirm**.
+5. Tap **Done, back to the pedal** (or hold BOOT again). The pedal restarts
+   into audio and the new models are in the library.
+
+There are 9 user slots. The portal replaces the authenticated station-mode
+maintenance service only when no `remote_config.h` is provisioned; boards
+enable it with `COYOPEDAL_MODEL_PORTAL=1`.
 
 ## Building and flashing
 
@@ -112,11 +139,13 @@ peaks, as with a USB interface.
 ## What has and has not been checked
 
 Checked: the firmware compiles and links for this target with ESP-IDF 6.0.2
-(2.7 MB image, 34% of the 4 MB OTA slot free); the resampling filters were
+(3.3 MB image, 17% of the 4 MB OTA slot free); the resampling filters were
 tested on a host build; pin assignments follow Waveshare's V2.1 schematic and
-examples.
+examples. The model portal and battery label compile and pass the UI layout
+check.
 
 Not checked on hardware: everything else. In particular the touch orientation
 in landscape, the panel offset (row 20 of the controller's 240 × 320 memory),
 the ADC module's jumper labels and its behaviour on 3.3 V versus 5 V, DSP
-headroom with the resampler on core 0, and the battery plug's polarity.
+headroom with the resampler on core 0, the battery plug's polarity, the
+captive portal on real phones, and on-device tuning time for an upload.

@@ -40,6 +40,7 @@ export class PedalboardStore extends Store {
   address = ''
   speakerEnabled = false
   speakerAvailable = false
+  battery = ''
   speakerStatus = ''
   presets: string[] = []
   // One page of the amp browser, never the whole catalogue: the UI tree holds
@@ -142,6 +143,7 @@ export class PedalboardStore extends Store {
     this.speakerEnabled = board.get(80) !== 0
     this.speakerAvailable = board.get(81) !== 0
     this.speakerStatus = board.label(21, 0)
+    this.battery = board.label(24, 0)
     // Every list below is written element by element, and only where the element
     // actually changed.
     //

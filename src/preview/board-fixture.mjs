@@ -304,6 +304,7 @@ export function createPanelPreviewStore(
     return state[k] || 0
   }
   function label(k, i) {
+    if (k === 24) return 'Battery 82%'
     if (k === 22) return cabinetPath
     if (k === 23) {
       const row = cabinetPage * 4 + i
