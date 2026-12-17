@@ -75,6 +75,11 @@ Notes:
 
 U1's second half is unused: tie pin 5 to the bias node and pin 6 to pin 7.
 
+To build it on perfboard, follow [preamp-perf-layout.png](preamp-perf-layout.png)
+(component side on top, the mirrored solder side below) with the parts in
+[preamp-bom.md](preamp-bom.md) (also as [CSV](preamp-bom.csv)). The hole
+positions and wires live in `tools/preamp_perf_layout.py`.
+
 ## Battery
 
 The board charges a 1S LiPo through its ETA6098 charger whenever USB is
