@@ -107,6 +107,10 @@ typedef struct {
     bool amp_on;
     coyopedal_block_setting_t blocks[COYOPEDAL_FX_BLOCK_COUNT];
     coyopedal_cabinet_setting_t cabinet;
+    // The order the mono blocks run in and where the amp sits among them
+    // (COYOPEDAL_FX_ROUTE_* in src/audio/effects.h). Zero is the default chain,
+    // so every record written before routing existed plays as it did.
+    uint32_t route;
 } coyopedal_preset_record_t;
 
 // Reads one preset out of the RAM table. False for an index the board does not

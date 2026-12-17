@@ -144,6 +144,48 @@ void coyopedal_fx_process_delay_masked(float* samples, size_t frames, unsigned m
 void coyopedal_fx_process_reverb_stereo_masked(float* left, float* right, size_t frames,
                                                unsigned mask);
 
+// ---- Routing ----
+//
+// The mono blocks (gate, compressor, drive, modulation, delay) run in an order
+// the player chooses, each before or after the profile. The reverb is not
+// routable: it is the only stereo block, so it always runs last.
+//
+// A route is one 32-bit word, so it travels through the pipeline as one value
+// and a preset stores it as one field:
+//
+//   bits 3*i .. 3*i+2   the block in run position i (i = 0..4)
+//   bits 15 .. 17       how many of those five run before the profile
+//
+// Zero is not a valid order (it names the gate five times) and reads as the
+// default route, so a preset stored before routing existed plays exactly as it
+// always did:
+//
+//   gate -> compressor -> modulation -> overdrive -> [profile] -> delay
+#define COYOPEDAL_FX_ROUTE_SLOTS 5u
+#define COYOPEDAL_FX_ROUTE_DEFAULT                                                                 \
+    ((uint32_t)COYOPEDAL_FX_GATE | ((uint32_t)COYOPEDAL_FX_COMPRESSOR << 3) |                      \
+     ((uint32_t)COYOPEDAL_FX_MODULATION << 6) | ((uint32_t)COYOPEDAL_FX_OVERDRIVE << 9) |          \
+     ((uint32_t)COYOPEDAL_FX_DELAY << 12) | (4u << 15))
+// True for a word that names each routable block once and a split of 0..5.
+bool coyopedal_fx_route_valid(uint32_t route);
+// The route as it will run: an invalid word (including zero) is the default.
+uint32_t coyopedal_fx_route_normalize(uint32_t route);
+coyopedal_fx_block_t coyopedal_fx_route_block(uint32_t route, unsigned position);
+unsigned coyopedal_fx_route_split(uint32_t route);
+// Takes effect at the next block boundary. Invalid words select the default.
+void coyopedal_fx_set_route(uint32_t route);
+uint32_t coyopedal_fx_route(void);
+
+// The pipeline's per-block snapshot: the enabled mask in the low byte and the
+// route above it. Take it once where a block enters the chain and pass it to
+// every *_masked call for that block, so a route change between the stages of
+// one block cannot run a pedal twice or skip it.
+unsigned coyopedal_fx_chain_snapshot(void);
+// Which enabled blocks a snapshot runs before and after the profile (reverb
+// excluded). Zero means that stage has nothing to do.
+unsigned coyopedal_fx_pre_mask(unsigned snapshot);
+unsigned coyopedal_fx_post_mask(unsigned snapshot);
+
 // Every block is one pedal: a hard gate, a VCA compressor, a Klon-style drive, a
 // spring-voiced reverb, a chorus and a digital delay.
 // Its name, as the panel shows it.

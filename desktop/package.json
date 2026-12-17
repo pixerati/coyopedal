@@ -1,0 +1,72 @@
+{
+  "name": "coyopedal-desktop",
+  "productName": "CoyoPedal Editor",
+  "version": "0.1.0",
+  "description": "Desktop editor, flasher and tone finder for the CoyoPedal (Waveshare ESP32-S3 LCD 1.69 build)",
+  "license": "GPL-3.0-only",
+  "private": true,
+  "main": "electron/main.cjs",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build:renderer": "vite build",
+    "build:engine": "bash engine/build.sh",
+    "start": "vite build && electron .",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "dist:mac": "vite build && electron-builder --mac --publish never",
+    "dist:win": "vite build && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "esptool-js": "^0.7.1",
+    "minisearch": "^7.1.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "@types/w3c-web-serial": "^1.0.8",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "^45.8.1",
+    "electron-builder": "^26.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "build": {
+    "appId": "com.coyopedal.editor",
+    "productName": "CoyoPedal Editor",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "dist/**",
+      "electron/**",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "CoyoPedal Editor plays your guitar through amp captures you are auditioning."
+      }
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    }
+  }
+}

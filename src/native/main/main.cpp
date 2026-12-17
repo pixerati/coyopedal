@@ -49,6 +49,7 @@ extern "C" bool coyopedal_nam_bank_arena_owns_ptr(const void* block);
 #include "control.h"
 #include "encoders.h"
 #include "stage_ui.h"
+#include "usb_link.h"
 
 #if GEA_EMBEDDED_DISPLAY_FLUSH_POOL_BYTES > 0
 namespace gea::platform::esp32::display {
@@ -896,6 +897,8 @@ extern "C" void gea_app_native_boot(void) {
         (void)usb_audio_begin_update();
         coyopedal_remote_mode_start();
         coyopedal_encoders_start(false);
+        // The desktop editor adds models and edits presets over USB here.
+        coyopedal_usb_link_start(false);
         return;
     }
 
@@ -1057,6 +1060,7 @@ extern "C" void gea_app_native_boot(void) {
 #endif
     coyopedal_remote_mode_start();
     coyopedal_encoders_start(true);
+    coyopedal_usb_link_start(true);
     coyopedal_remote_validate_running_ota();
     coyopedal_remote_start_requested_diagnostics();
 }

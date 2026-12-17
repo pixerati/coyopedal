@@ -992,6 +992,18 @@ void coyopedal_stage_preset_changed() {
     changed();
 }
 
+int coyopedal_stage_song() {
+    return song_count() ? song.load() : -1;
+}
+
+bool coyopedal_stage_select_song(int index) {
+    if (index < 0 || index >= static_cast<int>(song_count()))
+        return false;
+    // Already on the UI task (coyopedal_stage_call): run the job directly.
+    run({Job::Song, index});
+    return true;
+}
+
 #else
 
 void coyopedal_stage_init() {}
@@ -1021,5 +1033,79 @@ const char* coyopedal_stage_stomp_name() {
 }
 void coyopedal_stage_next_stomp() {}
 void coyopedal_stage_preset_changed() {}
+int coyopedal_stage_song() {
+    return -1;
+}
+bool coyopedal_stage_select_song(int) {
+    return false;
+}
+
+#endif
+
+// ---- Host calls ----
+//
+// The desktop link (services/usb_link.cpp) hands its sound-changing work to
+// the UI task through one slot, so a host edit never runs beside a touch or a
+// knob job. The UI task services the slot every frame (board_bridge.cpp).
+// The browser build has no link and no FreeRTOS: nothing is ever queued.
+#if defined(ESP_PLATFORM)
+#include "freertos/FreeRTOS.h"
+#include "freertos/semphr.h"
+
+#include <atomic>
+
+void s3_v1_ui_wake();
+
+namespace {
+struct HostCall {
+    void (*fn)(void*);
+    void* arg;
+};
+std::atomic<HostCall*> host_call{nullptr};
+SemaphoreHandle_t host_done{};
+SemaphoreHandle_t host_lock{};
+} // namespace
+
+bool coyopedal_stage_call(void (*fn)(void*), void* arg) {
+    if (!host_done) {
+        // First use; only the link task calls this, so creation cannot race.
+        host_done = xSemaphoreCreateBinary();
+        host_lock = xSemaphoreCreateMutex();
+        if (!host_done || !host_lock)
+            return false;
+    }
+    xSemaphoreTake(host_lock, portMAX_DELAY);
+    HostCall call{fn, arg};
+    host_call.store(&call, std::memory_order_release);
+#if !defined(GEA_EMBEDDED_NO_DISPLAY) || !GEA_EMBEDDED_NO_DISPLAY
+    s3_v1_ui_wake();
+#endif
+    bool ran = xSemaphoreTake(host_done, pdMS_TO_TICKS(5000)) == pdTRUE;
+    if (!ran) {
+        // Withdraw it if the UI task has not taken it yet; if it has, it is
+        // running now and `call` must outlive it, so wait it out.
+        HostCall* expected = &call;
+        if (!host_call.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel))
+            ran = xSemaphoreTake(host_done, portMAX_DELAY) == pdTRUE;
+    }
+    xSemaphoreGive(host_lock);
+    return ran;
+}
+
+void coyopedal_stage_service_host() {
+    HostCall* call = host_call.exchange(nullptr, std::memory_order_acq_rel);
+    if (!call)
+        return;
+    call->fn(call->arg);
+    xSemaphoreGive(host_done);
+}
+
+#else
+
+bool coyopedal_stage_call(void (*fn)(void*), void* arg) {
+    fn(arg);
+    return true;
+}
+void coyopedal_stage_service_host() {}
 
 #endif

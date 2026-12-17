@@ -1942,33 +1942,141 @@ extern "C" int16_t coyopedal_fx_compressor_reduction(void) {
 #define FX_BLOCK_HOT
 #endif
 
+namespace {
+std::atomic<uint32_t> route_word{COYOPEDAL_FX_ROUTE_DEFAULT};
+
+[[gnu::always_inline]] inline void run_block(const unsigned block, float* const samples,
+                                             const size_t frame_count) noexcept {
+    switch (block) {
+    case COYOPEDAL_FX_GATE:
+        adopt(gate_controls, chain.gate);
+        chain.gate.process(samples, frame_count);
+        break;
+    case COYOPEDAL_FX_COMPRESSOR:
+        adopt(compressor_controls, chain.compressor);
+        chain.compressor.process(samples, frame_count);
+        break;
+    case COYOPEDAL_FX_MODULATION:
+        adopt(modulation_controls, chain.modulation);
+        chain.modulation.process(samples, frame_count);
+        break;
+    case COYOPEDAL_FX_OVERDRIVE:
+        adopt(overdrive_controls, chain.overdrive);
+        chain.overdrive.process(samples, frame_count);
+        break;
+    case COYOPEDAL_FX_DELAY:
+        adopt_delay();
+        chain.delay.process(samples, frame_count);
+        break;
+    default:
+        break;
+    }
+}
+
+// Runs route positions [from, to) of a snapshot. A disabled block still adopts
+// its pending controls, so a block switched on later starts from its latest
+// settings, exactly as the fixed chain did.
+[[gnu::always_inline]] inline void run_route(float* const samples, const size_t frame_count,
+                                             const unsigned snapshot, const unsigned from,
+                                             const unsigned to) noexcept {
+    const uint32_t route = snapshot >> 8;
+    for (unsigned position = from; position < to; ++position) {
+        const unsigned block = (route >> (3U * position)) & 7U;
+        if (snapshot & (1U << block)) {
+            run_block(block, samples, frame_count);
+        }
+    }
+}
+
+// A snapshot taken by a caller that predates routing (the plain enabled mask)
+// carries no route; it runs the default.
+[[gnu::always_inline]] inline unsigned with_route(const unsigned mask) noexcept {
+    return (mask >> 8) != 0U ? mask : (mask & 0xFFU) | (COYOPEDAL_FX_ROUTE_DEFAULT << 8);
+}
+} // namespace
+
+extern "C" bool coyopedal_fx_route_valid(const uint32_t route) {
+    if ((route >> 18) != 0U || ((route >> 15) & 7U) > COYOPEDAL_FX_ROUTE_SLOTS)
+        return false;
+    unsigned seen = 0;
+    for (unsigned position = 0; position < COYOPEDAL_FX_ROUTE_SLOTS; ++position) {
+        const unsigned block = (route >> (3U * position)) & 7U;
+        if (block >= COYOPEDAL_FX_BLOCK_COUNT || block == COYOPEDAL_FX_REVERB ||
+            (seen & (1U << block)) != 0U)
+            return false;
+        seen |= 1U << block;
+    }
+    return true;
+}
+
+extern "C" uint32_t coyopedal_fx_route_normalize(const uint32_t route) {
+    return coyopedal_fx_route_valid(route) ? route : COYOPEDAL_FX_ROUTE_DEFAULT;
+}
+
+extern "C" coyopedal_fx_block_t coyopedal_fx_route_block(const uint32_t route,
+                                                         const unsigned position) {
+    const uint32_t r = coyopedal_fx_route_normalize(route);
+    return static_cast<coyopedal_fx_block_t>(
+        position < COYOPEDAL_FX_ROUTE_SLOTS ? (r >> (3U * position)) & 7U : COYOPEDAL_FX_REVERB);
+}
+
+extern "C" unsigned coyopedal_fx_route_split(const uint32_t route) {
+    return (coyopedal_fx_route_normalize(route) >> 15) & 7U;
+}
+
+extern "C" void coyopedal_fx_set_route(const uint32_t route) {
+    route_word.store(coyopedal_fx_route_normalize(route), std::memory_order_relaxed);
+}
+
+extern "C" uint32_t coyopedal_fx_route(void) {
+    return route_word.load(std::memory_order_relaxed);
+}
+
+extern "C" unsigned coyopedal_fx_chain_snapshot(void) {
+    return (coyopedal_fx_enabled_mask() & 0xFFU) |
+           (static_cast<unsigned>(route_word.load(std::memory_order_relaxed)) << 8);
+}
+
+namespace {
+unsigned stage_mask(const unsigned snapshot, const bool post) {
+    const unsigned full = with_route(snapshot);
+    const uint32_t route = full >> 8;
+    const unsigned split = (route >> 15) & 7U;
+    unsigned mask = 0;
+    for (unsigned position = post ? split : 0U;
+         position < (post ? COYOPEDAL_FX_ROUTE_SLOTS : split); ++position)
+        mask |= 1U << ((route >> (3U * position)) & 7U);
+    return full & mask;
+}
+} // namespace
+
+extern "C" unsigned coyopedal_fx_pre_mask(const unsigned snapshot) {
+    return stage_mask(snapshot, false);
+}
+
+extern "C" unsigned coyopedal_fx_post_mask(const unsigned snapshot) {
+    return stage_mask(snapshot, true);
+}
+
 extern "C" FX_BLOCK_HOT void coyopedal_fx_process_pre_masked(float* const samples,
                                                              const size_t frame_count,
                                                              const unsigned mask) {
     if (samples == nullptr)
         return;
-    adopt(gate_controls, chain.gate);
-    adopt(compressor_controls, chain.compressor);
-    adopt(modulation_controls, chain.modulation);
-    adopt(overdrive_controls, chain.overdrive);
-    if (mask & (1U << COYOPEDAL_FX_GATE))
-        chain.gate.process(samples, frame_count);
-    if (mask & (1U << COYOPEDAL_FX_COMPRESSOR))
-        chain.compressor.process(samples, frame_count);
-    if (mask & (1U << COYOPEDAL_FX_MODULATION))
-        chain.modulation.process(samples, frame_count);
-    if (mask & (1U << COYOPEDAL_FX_OVERDRIVE))
-        chain.overdrive.process(samples, frame_count);
+    const unsigned snapshot = with_route(mask);
+    run_route(samples, frame_count, snapshot, 0U, ((snapshot >> 8) >> 15) & 7U);
 }
 
+// The mono blocks routed after the profile. The name is the one the fixed
+// chain gave it, when the delay was the only block there.
 extern "C" FX_BLOCK_HOT void coyopedal_fx_process_delay_masked(float* const samples,
                                                                const size_t frame_count,
                                                                const unsigned mask) {
     if (samples == nullptr)
         return;
-    adopt_delay();
-    if (mask & (1U << COYOPEDAL_FX_DELAY))
-        chain.delay.process(samples, frame_count);
+    const unsigned snapshot = with_route(mask);
+    run_route(samples, frame_count, snapshot, ((snapshot >> 8) >> 15) & 7U,
+              COYOPEDAL_FX_ROUTE_SLOTS);
 }
 
 extern "C" FX_BLOCK_HOT void coyopedal_fx_process_reverb_stereo_masked(float* const left,
@@ -1986,10 +2094,10 @@ extern "C" FX_BLOCK_HOT void coyopedal_fx_process_reverb_stereo_masked(float* co
 }
 
 extern "C" void coyopedal_fx_process_pre(float* const samples, const size_t frame_count) {
-    coyopedal_fx_process_pre_masked(samples, frame_count, coyopedal_fx_enabled_mask());
+    coyopedal_fx_process_pre_masked(samples, frame_count, coyopedal_fx_chain_snapshot());
 }
 extern "C" void coyopedal_fx_process_delay(float* const samples, const size_t frame_count) {
-    coyopedal_fx_process_delay_masked(samples, frame_count, coyopedal_fx_enabled_mask());
+    coyopedal_fx_process_delay_masked(samples, frame_count, coyopedal_fx_chain_snapshot());
 }
 extern "C" void coyopedal_fx_process_reverb_stereo(float* const left, float* const right,
                                                    const size_t frame_count) {

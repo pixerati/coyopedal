@@ -18,7 +18,7 @@ constexpr unsigned capacity = 32;
 // before the Ampete One replaced it: a stored preset whose amp is not in the
 // library cannot be recalled at all ("Preset amp missing from SD"), so those
 // lists are seeded again too.
-constexpr uint32_t store_version = 4;
+constexpr uint32_t store_version = 5;
 struct LegacySound {
     char profile[24];
     int16_t amp[6];
@@ -29,8 +29,13 @@ struct LegacySound {
     // stored lists keep their layout and older presets load with it flat.
     uint8_t presence;
 };
-struct Sound : LegacySound {
+struct V4Sound : LegacySound {
     coyopedal_cabinet_setting_t cabinet;
+};
+// Version 5 adds the route (src/audio/effects.h); zero is the default chain, so
+// a version 4 list expands with every preset sounding as it did.
+struct Sound : V4Sound {
+    uint32_t route;
 };
 struct Preset {
     char name[24];
@@ -49,6 +54,18 @@ struct LegacyStore {
     uint32_t version, count;
     LegacyPreset presets[capacity];
 };
+struct V4Preset {
+    char name[24];
+    V4Sound sound;
+};
+struct V4Store {
+    uint32_t version, count;
+    V4Preset presets[capacity];
+};
+// offsetof() is not defined for V4Store (its sound derives from LegacySound);
+// the presets follow the two header words.
+constexpr size_t kV4PresetsOffset = 2 * sizeof(uint32_t);
+static_assert(alignof(V4Preset) <= kV4PresetsOffset, "V4 presets follow the header directly");
 // The card, or the folder standing in for one: src/native/storage/sd_models.cpp
 // on the board, web/sd_models_web.cpp in the browser. Every way of changing a
 // preset ends in store(), so mirroring there covers save, rename, add, erase and
@@ -97,6 +114,7 @@ bool valid(const PresetStore& value) {
 Sound capture() {
     Sound s{};
     pedalboard_cabinet_setting(&s.cabinet);
+    s.route = coyopedal_fx_route() == COYOPEDAL_FX_ROUTE_DEFAULT ? 0U : coyopedal_fx_route();
     coyopedal_control_state_t state{};
     coyopedal_ui_control_state(&state);
     if (state.model < coyopedal_model_count)
@@ -125,6 +143,7 @@ bool apply(const Sound& s) {
         return fail("Preset amp missing from SD");
     if (model != coyopedal_active_model() && !coyopedal_ui_control_set_model(model))
         return fail("Could not load preset amp");
+    coyopedal_fx_set_route(s.route);
     for (unsigned i = 0; i < 6; i++)
         if (!coyopedal_ui_control_set_param(COYOPEDAL_CONTROL_AMP_BLOCK, i, s.amp[i]))
             return fail("Could not restore amp settings");
@@ -152,6 +171,7 @@ coyopedal_preset_record_t record_of(const Preset& preset) {
     std::copy_n(preset.sound.amp, COYOPEDAL_PRESET_AMP, out.amp);
     out.amp_on = preset.sound.amp_on != 0;
     out.cabinet = preset.sound.cabinet;
+    out.route = coyopedal_fx_route_valid(preset.sound.route) ? preset.sound.route : 0U;
     for (unsigned i = 0; i < COYOPEDAL_FX_BLOCK_COUNT; i++) {
         out.blocks[i].enabled = preset.sound.enabled[i] != 0;
         std::copy_n(preset.sound.params[i], COYOPEDAL_PRESET_PARAMS, out.blocks[i].params);
@@ -166,6 +186,7 @@ Preset preset_of(const coyopedal_preset_record_t& record) {
     std::copy_n(record.amp, COYOPEDAL_PRESET_AMP, out.sound.amp);
     out.sound.amp_on = record.amp_on ? 1 : 0;
     out.sound.cabinet = record.cabinet;
+    out.sound.route = coyopedal_fx_route_valid(record.route) ? record.route : 0U;
     for (unsigned i = 0; i < COYOPEDAL_FX_BLOCK_COUNT; i++) {
         out.sound.enabled[i] = record.blocks[i].enabled ? 1 : 0;
         std::copy_n(record.blocks[i].params, COYOPEDAL_PRESET_PARAMS, out.sound.params[i]);
@@ -273,6 +294,23 @@ void init() {
             store_->version = store_version;
             size = sizeof(PresetStore);
         }
+        if (result == ESP_OK && size == sizeof(V4Store) && store_->version == 4 &&
+            store_->count > 0 && store_->count <= capacity) {
+            // Expand backwards in place, as for version 3: every preset keeps
+            // its sound and gets the default route.
+            for (unsigned i = store_->count; i > 0; --i) {
+                V4Preset saved{};
+                std::memcpy(&saved,
+                            reinterpret_cast<const unsigned char*>(store_) + kV4PresetsOffset +
+                                (i - 1) * sizeof(V4Preset),
+                            sizeof saved);
+                store_->presets[i - 1] = {};
+                std::memcpy(store_->presets[i - 1].name, saved.name, sizeof saved.name);
+                static_cast<V4Sound&>(store_->presets[i - 1].sound) = saved.sound;
+            }
+            store_->version = store_version;
+            size = sizeof(PresetStore);
+        }
         if (result == ESP_OK && size == sizeof(PresetStore) && valid(*store_)) {
             current = std::min(current, unsigned(store_->count - 1));
             writable = true;
@@ -340,7 +378,8 @@ bool edited() {
     return std::memcmp(static_cast<const LegacySound*>(&s), static_cast<const LegacySound*>(&saved),
                        sizeof(LegacySound)) != 0 ||
            std::strcmp(s.cabinet.path, saved.cabinet.path) != 0 ||
-           s.cabinet.enabled != saved.cabinet.enabled || s.cabinet.level != saved.cabinet.level;
+           s.cabinet.enabled != saved.cabinet.enabled || s.cabinet.level != saved.cabinet.level ||
+           coyopedal_fx_route_normalize(s.route) != coyopedal_fx_route_normalize(saved.route);
 }
 bool load(unsigned index) {
     clear();

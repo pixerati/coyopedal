@@ -175,11 +175,10 @@ void process_block(float* const samples, float* const right, bool& stereo) noexc
     if (g_pedal_bypassed.load(std::memory_order_relaxed)) {
         return;
     }
-    const bool chain = coyopedal_fx_any_enabled();
-    const bool delay = coyopedal_fx_enabled(COYOPEDAL_FX_DELAY);
-    const bool reverb = coyopedal_fx_enabled(COYOPEDAL_FX_REVERB);
-    if (chain) {
-        coyopedal_fx_process_pre(samples, kBlockFrames);
+    const unsigned snapshot = coyopedal_fx_chain_snapshot();
+    const bool reverb = (snapshot & (1U << COYOPEDAL_FX_REVERB)) != 0U;
+    if (coyopedal_fx_pre_mask(snapshot) != 0U) {
+        coyopedal_fx_process_pre_masked(samples, kBlockFrames, snapshot);
     }
     if (!g_engine.bypassed()) {
         if (g_engine.begin_block(samples, kBlockFrames, g_scratch)) {
@@ -190,11 +189,11 @@ void process_block(float* const samples, float* const right, bool& stereo) noexc
     if (pedalboard_cabinet_enabled()) {
         pedalboard_cabinet_process(samples, kBlockFrames);
     }
-    if (delay) {
-        coyopedal_fx_process_delay(samples, kBlockFrames);
+    if (coyopedal_fx_post_mask(snapshot) != 0U) {
+        coyopedal_fx_process_delay_masked(samples, kBlockFrames, snapshot);
     }
     if (reverb) {
-        coyopedal_fx_process_reverb_stereo(samples, right, kBlockFrames);
+        coyopedal_fx_process_reverb_stereo_masked(samples, right, kBlockFrames, snapshot);
         stereo = true;
     }
 }

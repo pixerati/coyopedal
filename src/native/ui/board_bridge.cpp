@@ -376,6 +376,7 @@ double pbGet(double key) {
     case 15:
         // The panel reads this every frame on the UI task, which is where the
         // knobs' queued preset loads and saves run (stage_ui.h).
+        coyopedal_stage_service_host();
         coyopedal_stage_run_jobs();
         return coyopedal_ui_revision() + network_revision.load(std::memory_order_relaxed) +
                browse_revision + internal_speaker_revision() + coyopedal_stage_revision();
